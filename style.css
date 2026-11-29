@@ -1,7 +1,7 @@
 
 /* ==========================================
    AUREUM BOARD
-   기본 디자인
+   체험주택 관리
 ========================================== */
 
 * {
@@ -17,902 +17,828 @@
     --green-dark: #496d55;
     --green-light: #eaf1eb;
     --text: #303b33;
-    --gray: #858d86;
+    --sub-text: #849087;
     --border: #e5eae5;
+    --red: #c75c5c;
+    --red-light: #fff0f0;
+    --blue: #6488b5;
+    --shadow: 0 2px 10px rgba(35, 55, 40, 0.05);
 }
 
 body {
-    font-family: "Malgun Gothic", sans-serif;
+    font-family: Arial, "Malgun Gothic", sans-serif;
     background: var(--bg);
     color: var(--text);
+    font-size: 15px;
+    line-height: 1.5;
 }
 
-button, input, select {
-    font-family: inherit;
+button,
+input,
+select,
+textarea {
+    font: inherit;
 }
 
 button {
     cursor: pointer;
+    border: none;
 }
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* ==========================================
+   전체 레이아웃
+========================================== */
 
 .app-container {
-    max-width: 1200px;
+    width: 100%;
+    max-width: 900px;
     min-height: 100vh;
     margin: 0 auto;
-    padding: 30px;
+    background: var(--bg);
+    padding-bottom: 30px;
 }
 
-/* 상단 헤더 */
-.header {
-    background: var(--white);
-    padding: 28px 32px;
-    border-radius: 16px;
-    border: 1px solid var(--border);
-    margin-bottom: 20px;
-}
-
-.logo-area h1 {
-    font-size: 25px;
-    letter-spacing: 1px;
-    color: var(--green-dark);
-}
-
-.logo-area p {
-    margin-top: 7px;
-    font-size: 13px;
-    color: var(--gray);
-}
-
-/* 메뉴 */
-.main-nav {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 32px;
-}
-
-.nav-button {
-    border: none;
-    background: var(--white);
-    color: var(--gray);
-    padding: 13px 24px;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 600;
-    transition: 0.2s;
-}
-
-.nav-button:hover {
-    background: var(--green-light);
-    color: var(--green-dark);
-}
-
-.nav-button.active {
-    background: var(--green-dark);
+.app-header {
+    background: var(--green);
     color: white;
+    padding: 24px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 }
 
-/* 환영 영역 */
-.welcome-section {
-    margin-bottom: 35px;
+.app-header h1 {
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: -0.7px;
 }
 
-.welcome-section h2 {
-    font-size: 25px;
-    margin-bottom: 9px;
+.app-header p {
+    font-size: 13px;
+    opacity: 0.85;
+    margin-top: 3px;
 }
 
-.welcome-section p {
-    color: var(--gray);
-    font-size: 14px;
+.connection-status {
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.18);
+    padding: 7px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
 }
 
-/* 페이지 공통 */
-.page {
+/* ==========================================
+   공통 섹션
+========================================== */
+
+main {
+    padding: 20px 16px;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.section-heading h2 {
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.section-heading h3 {
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.section-heading p {
+    font-size: 12px;
+    color: var(--sub-text);
+    margin-top: 4px;
+}
+
+.view {
     display: none;
 }
 
-.page.active {
+.view.active {
     display: block;
 }
 
-.section-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 22px;
-}
-
-.section-header h2,
-.page > h2 {
-    font-size: 21px;
-    margin-bottom: 8px;
-}
-
-.section-header p,
-.page > p {
-    color: var(--gray);
-    font-size: 13px;
-}
-
-#organization-summary {
-    display: inline-block;
-    margin-left: 10px;
-    color: var(--gray);
-    font-size: 13px;
-    font-weight: 600;
-    white-space: normal;
-    vertical-align: middle;
-}
-
-/* 하단 */
-footer {
-    margin-top: 60px;
-    padding: 20px 0;
-    border-top: 1px solid var(--border);
-    color: var(--gray);
-    font-size: 11px;
-    letter-spacing: 1px;
-    text-align: center;
-}
-
-/* ==========================================
-   조직도
-========================================== */
-
-#organization-container {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-}
-
-.class-card {
+.panel {
     background: var(--white);
     border: 1px solid var(--border);
     border-radius: 15px;
-    padding: 20px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
 }
 
-.class-header {
-    background: var(--green-light);
-    padding: 13px;
-    border-radius: 9px;
+.panel h3 {
+    font-size: 16px;
     margin-bottom: 15px;
-}
-
-.class-header h3 {
-    color: var(--green-dark);
-    font-size: 17px;
-}
-
-.team-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.team-card {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 15px;
-    background: var(--white);
-    transition: 0.2s;
-}
-
-.team-card h4 {
-    font-size: 15px;
-    margin-bottom: 0;
-}
-
-.team-title-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-}
-
-.team-status-list {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 5px;
-}
-
-.team-status {
-    display: inline-block;
-    padding: 5px 9px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.team-status.working {
-    background: #eaf1eb;
-    color: #496d55;
-}
-
-.team-status.vacation {
-    background: #fbe9e9;
-    color: #bd5555;
-}
-
-.team-status.substitute {
-    background: #e9effa;
-    color: #5273a7;
-}
-
-/* 구성원 이름과 아이콘 */
-.team-members {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding-top: 9px;
-    border-top: 1px solid var(--border);
-}
-
-.team-member-row {
-    display: flex;
-    align-items: center;
-}
-
-.team-member-name {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 13px;
-    color: var(--text);
-    padding: 3px 0;
-}
-
-.role-icon,
-.member-role-icon {
-    font-size: 14px;
-    line-height: 1;
-}
-
-.wheelchair-icon {
-    color: #4774a5;
-    font-size: 14px;
-    line-height: 1;
-}
-
-.team-members .empty-member {
-    color: var(--gray);
-    font-size: 12px;
-    padding: 3px 0;
-}
-
-/* 구성원 관리 버튼 */
-#open-members-button,
-#back-organization-button {
-    border: none;
-    background: var(--green-dark);
-    color: white;
-    padding: 11px 17px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    transition: 0.2s;
-}
-
-#open-members-button:hover,
-#back-organization-button:hover {
-    background: var(--green);
 }
 
 /* ==========================================
-   전체 구성원 관리
+   체험 정보
 ========================================== */
 
-.members-management-list {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+.experience-header {
+    background: white;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
 }
 
-.management-class-card {
-    background: var(--white);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px;
-}
-
-.management-class-card > h3 {
-    color: var(--green-dark);
-    font-size: 18px;
-    margin-bottom: 15px;
-}
-
-.management-team {
-    border-top: 1px solid var(--border);
-    padding: 16px 0;
-}
-
-.management-team-header {
-    display: flex;
-    justify-content: space-between;
+.experience-header .section-heading {
     margin-bottom: 12px;
-    font-size: 14px;
 }
 
-.management-team-header span {
-    color: var(--gray);
-    font-size: 12px;
+.experience-header h2 {
+    font-size: 15px;
 }
 
-.management-member-list {
+.experience-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.person-info {
+    background: var(--green-light);
+    border-radius: 10px;
+    padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 3px;
 }
 
-.management-member {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    background: var(--bg);
-    border-radius: 7px;
-    padding: 10px 12px;
-    font-size: 13px;
-}
-
-.management-member-name {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 5px;
-    min-width: 0;
-}
-
-.management-member-name small {
-    color: var(--gray);
+.person-info span {
+    color: var(--sub-text);
     font-size: 11px;
 }
 
-.member-actions {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex-shrink: 0;
+.person-info strong {
+    font-size: 15px;
 }
 
-/* 순서 변경 버튼 */
-.order-management-member {
-    width: 27px;
-    height: 27px;
-    border: 1px solid var(--border);
+/* ==========================================
+   메인 메뉴
+========================================== */
+
+.main-navigation {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
     background: white;
-    color: var(--green-dark);
-    border-radius: 5px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.nav-item {
+    background: white;
+    color: var(--sub-text);
+    padding: 12px 3px 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    border-bottom: 3px solid transparent;
+}
+
+.nav-item span {
+    font-size: 21px;
+}
+
+.nav-item strong {
     font-size: 11px;
     font-weight: 700;
-    padding: 0;
 }
 
-.order-management-member:hover:not(:disabled) {
-    background: var(--green-light);
-    border-color: var(--green);
+.nav-item.active {
+    color: var(--green-dark);
+    border-bottom-color: var(--green);
+    background: #f9fbf9;
 }
 
-.order-management-member:disabled {
-    opacity: 0.3;
-    cursor: default;
+/* ==========================================
+   버튼
+========================================== */
+
+.btn-primary {
+    width: 100%;
+    min-height: 48px;
+    background: var(--green);
+    color: white;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 12px 15px;
 }
 
-.delete-management-member {
-    border: none;
-    background: #f8eaea;
-    color: #b45e5e;
-    border-radius: 6px;
-    padding: 6px 10px;
-    font-size: 11px;
+.btn-primary:active {
+    background: var(--green-dark);
 }
 
-.move-management-member {
-    border: none;
+.btn-secondary {
     background: var(--green-light);
     color: var(--green-dark);
-    border-radius: 6px;
-    padding: 6px 10px;
-    font-size: 11px;
+    border-radius: 9px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
 }
 
-/* 구성원 추가 */
-.management-add-area {
+.btn-text {
+    background: transparent;
+    color: var(--green-dark);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 4px;
+}
+
+.button-row {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
     gap: 8px;
-    margin-top: 12px;
 }
 
-.management-name-input,
-.management-role-select {
-    min-width: 0;
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    outline: none;
-    background: white;
-    color: var(--text);
-}
-
-.management-name-input {
+.button-row > * {
     flex: 1;
 }
 
-.management-name-input:focus,
-.management-role-select:focus {
-    border-color: var(--green);
-}
-
-.management-role-select {
-    min-width: 135px;
-}
-
-.management-add-button {
-    border: none;
-    background: var(--green-dark);
-    color: white;
-    padding: 10px 17px;
-    border-radius: 7px;
-}
-
-.wheelchair-option {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 12px;
-    white-space: nowrap;
-    color: var(--text);
-}
-
-.wheelchair-option input {
-    accent-color: var(--green-dark);
-}
-
 /* ==========================================
-   휴가 달력
+   입력창
 ========================================== */
 
-.calendar-card {
-    background: var(--white);
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    padding: 22px;
-}
-
-.calendar-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 22px;
-}
-
-.calendar-header h3 {
-    font-size: 19px;
-    color: var(--green-dark);
-}
-
-.calendar-header button {
-    border: 1px solid var(--border);
-    background: var(--white);
-    padding: 9px 14px;
-    border-radius: 8px;
-    color: var(--text);
-}
-
-.calendar-header button:hover {
-    background: var(--green-light);
-}
-
-.calendar-weekdays,
-.calendar-days {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-.calendar-weekdays > div {
-    text-align: center;
-    padding: 12px 0;
-    font-size: 13px;
-    color: var(--gray);
-    font-weight: 600;
-}
-
-.calendar-weekdays > div:first-child {
-    color: #c47777;
-}
-
-.calendar-weekdays > div:last-child {
-    color: #6685b5;
-}
-
-.calendar-day {
-    min-height: 110px;
-    border-top: 1px solid var(--border);
-    border-right: 1px solid var(--border);
-    padding: 10px 7px;
-    background: var(--white);
-    cursor: pointer;
-}
-
-.calendar-day:nth-child(7n) {
-    border-right: none;
-}
-
-.calendar-day:nth-child(7n + 1) .day-number {
-    color: #c47777;
-}
-
-.calendar-day:nth-child(7n) .day-number {
-    color: #6685b5;
-}
-
-.calendar-day .day-number {
-    font-size: 13px;
-    font-weight: 600;
-    margin-bottom: 8px;
-}
-
-.calendar-day.today {
-    background: var(--green-light);
-}
-
-.calendar-day.selected-day {
-    outline: 2px solid var(--green);
-    outline-offset: -2px;
-}
-
-.calendar-day.empty {
-    background: #fafbfa;
-    cursor: default;
-}
-
-.calendar-vacation-list {
+.form-group {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 7px;
+    margin-bottom: 15px;
 }
 
-/* 휴가 팀 이름 공통 */
-.calendar-vacation-item {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    border-radius: 4px;
-    padding: 3px 4px;
-    font-size: 10px;
-    line-height: 1.4;
-    font-weight: 600;
-}
-
-/* 일반 휴가 - 빨간색 */
-.calendar-vacation-item.normal-vacation {
-    background: #fbe9e9;
-    border: 1px solid #d98282;
-    color: #bd5555;
-}
-
-/* 대체인력 - 파란색 */
-.calendar-vacation-item.replacement-vacation {
-    background: #e3edff;
-    border: 1px solid #7da3df;
-    color: #3974c6;
-}
-
-/* 팀 이름 */
-.vacation-team-name {
-    display: inline;
-}
-
-/* 대체인력 글씨 */
-.replacement-label {
-    font-size: 9px;
+.form-group label {
+    font-size: 13px;
     font-weight: 700;
-    margin-left: 2px;
-    color: #3974c6;
+}
+
+input,
+select,
+textarea {
+    width: 100%;
+    min-height: 46px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 11px 12px;
+    background: #fcfdfc;
+    color: var(--text);
+    outline: none;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--green);
+    background: white;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #b4bcb5;
 }
 
 /* ==========================================
-   날짜별 일정 관리
+   예산 요약
 ========================================== */
 
-.vacation-detail-card {
-    margin-top: 22px;
-    padding: 20px;
+.budget-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 25px;
+}
+
+.budget-summary > div {
+    background: white;
     border: 1px solid var(--border);
     border-radius: 12px;
-    background: #fbfcfb;
-}
-
-.vacation-detail-card > h3 {
-    font-size: 16px;
-    margin-bottom: 18px;
-    color: var(--green-dark);
-}
-
-.schedule-management-section {
-    padding: 15px 0;
-    border-top: 1px solid var(--border);
-}
-
-.schedule-management-section h4 {
-    font-size: 14px;
-    margin-bottom: 10px;
-}
-
-.substitute-section h4 {
-    color: #5273a7;
-}
-
-.vacation-add-area {
-    display: flex;
-    gap: 8px;
-}
-
-.vacation-add-area select {
-    flex: 1;
-    min-width: 0;
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    background: white;
-    color: var(--text);
-}
-
-.vacation-add-area button {
-    border: none;
-    background: var(--green-dark);
-    color: white;
-    padding: 0 15px;
-    border-radius: 7px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.substitute-section .vacation-add-area button {
-    background: #5273a7;
-}
-
-.schedule-team-list {
+    padding: 13px 9px;
     display: flex;
     flex-direction: column;
     gap: 7px;
+}
+
+.budget-summary span {
+    font-size: 11px;
+    color: var(--sub-text);
+}
+
+.budget-summary strong {
+    font-size: 16px;
+    font-weight: 800;
+    word-break: keep-all;
+}
+
+.budget-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    margin-bottom: 20px;
+}
+
+.budget-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 17px;
+    box-shadow: var(--shadow);
+}
+
+.company-card {
+    border-left: 4px solid #8b9dba;
+}
+
+.budget-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 17px;
+}
+
+.budget-card-header h3 {
+    font-size: 16px;
+    margin: 0;
+}
+
+.budget-amount {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 15px;
+}
+
+.budget-amount span {
+    color: var(--sub-text);
+    font-size: 12px;
+}
+
+.budget-amount strong {
+    color: var(--green-dark);
+    font-size: 26px;
+    font-weight: 800;
+}
+
+.budget-details {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--sub-text);
+}
+
+.budget-details b {
+    display: block;
+    color: var(--text);
+    font-size: 13px;
+    margin-top: 3px;
+}
+
+/* ==========================================
+   지출 내역
+========================================== */
+
+.expense-total {
+    background: var(--green-light);
+    padding: 15px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     margin-top: 12px;
 }
 
-.vacation-team-item,
-.substitute-team-item {
+.expense-total span {
+    font-size: 13px;
+    color: var(--green-dark);
+}
+
+.expense-total strong {
+    font-size: 20px;
+    color: var(--green-dark);
+}
+
+.filter-row {
+    margin: 15px 0;
+}
+
+.expense-list,
+.record-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.expense-item,
+.record-item {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 14px;
+}
+
+.expense-item-top,
+.record-item-top {
     display: flex;
     justify-content: space-between;
-    align-items: center;
     gap: 10px;
-    padding: 9px 11px;
-    border-radius: 7px;
+    align-items: flex-start;
+}
+
+.expense-item-date,
+.record-date {
+    color: var(--sub-text);
+    font-size: 11px;
+    margin-bottom: 5px;
+}
+
+.expense-item-name,
+.record-title {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.expense-item-amount {
+    font-size: 16px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.expense-item-owner {
+    font-size: 11px;
+    color: var(--green-dark);
+    background: var(--green-light);
+    display: inline-block;
+    border-radius: 5px;
+    padding: 3px 7px;
+    margin-top: 7px;
+}
+
+.item-actions {
+    display: flex;
+    gap: 7px;
+    margin-top: 10px;
+    justify-content: flex-end;
+}
+
+.item-actions button {
+    background: #f1f3f1;
+    color: #657068;
+    font-size: 11px;
+    border-radius: 6px;
+    padding: 6px 9px;
+}
+
+.item-actions .delete-btn {
+    color: var(--red);
+    background: var(--red-light);
+}
+
+/* ==========================================
+   메모
+========================================== */
+
+.person-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+.person-tab {
+    flex: 1;
+    background: white;
+    color: var(--sub-text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 11px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.person-tab.active {
+    color: var(--green-dark);
+    background: var(--green-light);
+    border-color: var(--green);
+}
+
+.record-category {
+    display: inline-block;
+    background: var(--green-light);
+    color: var(--green-dark);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    margin-bottom: 8px;
+}
+
+.record-content {
+    white-space: pre-wrap;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-top: 7px;
+}
+
+/* ==========================================
+   질문하기
+========================================== */
+
+.dynamic-input-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.option-input-row {
+    display: flex;
+    gap: 7px;
+}
+
+.option-input-row input {
+    flex: 1;
+}
+
+.option-input-row button {
+    width: 42px;
+    background: var(--red-light);
+    color: var(--red);
+    border-radius: 8px;
+}
+
+.saved-question-item {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 14px;
+}
+
+.saved-question-item h4 {
+    font-size: 14px;
+    margin-bottom: 9px;
+}
+
+.saved-question-options {
+    color: var(--sub-text);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.question-display {
+    font-size: 21px;
+    line-height: 1.5;
+    text-align: center;
+    padding: 22px 5px;
+}
+
+.question-progress {
+    text-align: center;
+    font-size: 12px;
+    color: var(--sub-text);
+}
+
+.answer-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.answer-option {
+    min-height: 85px;
+    padding: 15px 8px;
+    background: #f7faf7;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.answer-option.selected {
+    background: var(--green-light);
+    border-color: var(--green);
+    color: var(--green-dark);
+}
+
+.question-result {
+    background: var(--green-light);
+    padding: 14px;
+    border-radius: 10px;
+    margin-bottom: 15px;
     font-size: 13px;
 }
 
-.vacation-team-item {
-    background: #fbeeee;
-}
+/* ==========================================
+   자립생활 설문
+========================================== */
 
-.substitute-team-item {
-    background: #edf2fb;
-}
-
-.vacation-team-item small,
-.substitute-team-item small {
-    margin-left: 5px;
-    color: var(--gray);
-    font-size: 11px;
-}
-
-.vacation-team-item button,
-.substitute-team-item button {
-    border: none;
-    border-radius: 5px;
-    padding: 5px 9px;
-    font-size: 11px;
-    background: white;
-    color: #a85a5a;
-}
-
-.substitute-team-item button {
-    color: #5273a7;
-}
-
-.no-vacation {
-    color: var(--gray);
+.survey-progress {
+    color: var(--sub-text);
     font-size: 12px;
-    padding: 5px 0;
+    margin: 12px 0;
+}
+
+.survey-question {
+    text-align: center;
+    font-size: 21px;
+    line-height: 1.6;
+    padding: 20px 0;
+}
+
+.rating-options {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-bottom: 20px;
+}
+
+.rating-button {
+    background: #f7f9f7;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    color: var(--text);
+}
+
+.rating-button span {
+    font-size: 27px;
+}
+
+.rating-button small {
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.rating-button.selected {
+    border-color: var(--green);
+    background: var(--green-light);
+}
+
+.survey-result-item {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px;
+}
+
+.survey-result-score {
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--green-dark);
 }
 
 /* ==========================================
-   모바일 반응형
+   기타
 ========================================== */
 
-@media (max-width: 600px) {
+.empty-state {
+    background: white;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 25px 12px;
+    color: var(--sub-text);
+    font-size: 12px;
+    text-align: center;
+}
+
+.app-footer {
+    text-align: center;
+    padding: 25px 10px;
+    color: var(--sub-text);
+    font-size: 11px;
+}
+
+/* ==========================================
+   모바일
+========================================== */
+
+@media (max-width: 480px) {
+
+    .app-header {
+        padding: 20px 16px;
+    }
+
+    .app-header h1 {
+        font-size: 21px;
+    }
+
+    main {
+        padding: 17px 12px;
+    }
+
+    .panel {
+        padding: 15px;
+        border-radius: 13px;
+    }
+
+    .budget-summary strong {
+        font-size: 14px;
+    }
+
+    .budget-details {
+        font-size: 10px;
+    }
+
+    .budget-details b {
+        font-size: 12px;
+    }
+
+    .rating-button span {
+        font-size: 24px;
+    }
+
+    .rating-button small {
+        font-size: 10px;
+    }
+
+    .answer-options {
+        gap: 8px;
+    }
+
+    .answer-option {
+        min-height: 78px;
+        font-size: 14px;
+    }
+}
+
+/* ==========================================
+   PC
+========================================== */
+
+@media (min-width: 700px) {
 
     .app-container {
-        padding: 16px;
+        margin-top: 20px;
+        margin-bottom: 20px;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 5px 30px rgba(0, 0, 0, 0.06);
     }
 
-    .header {
-        padding: 23px 20px;
+    .budget-cards {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
     }
 
-    .logo-area h1 {
-        font-size: 21px;
+    .budget-card:last-child {
+        grid-column: span 2;
     }
 
-    .main-nav {
+}
+
+/* 체험 설정 예산 입력 */
+.experience-budget-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.experience-budget-grid label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 13px;
+}
+
+.experience-budget-grid input {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 7px;
+    font-size: 14px;
+}
+
+@media (max-width: 480px) {
+    .experience-budget-grid {
         gap: 6px;
     }
-
-    .nav-button {
-        flex: 1;
-        padding: 12px 5px;
-        font-size: 12px;
-    }
-
-    .welcome-section h2 {
-        font-size: 21px;
-    }
-
-    /* 모바일 조직도 2열 */
-    #organization-container {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-    }
-
-    .class-card {
-        padding: 10px;
-        min-width: 0;
-    }
-
-    .class-header {
-        padding: 10px;
-        margin-bottom: 10px;
-    }
-
-    .class-header h3 {
-        font-size: 15px;
-    }
-
-    .team-list {
-        gap: 7px;
-    }
-
-    .team-card {
-        padding: 9px;
-    }
-
-    .team-card h4 {
-        font-size: 13px;
-    }
-
-    .team-title-row {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 5px;
-        margin-bottom: 7px;
-    }
-
-    .team-status {
-        font-size: 10px;
-        padding: 4px 7px;
-    }
-
-    .team-member-name {
-        font-size: 11px;
-        gap: 3px;
-    }
-
-    .member-role-icon,
-    .wheelchair-icon {
-        font-size: 12px;
-    }
-
-    #organization-summary {
-        display: block;
-        margin: 7px 0 0;
-        font-size: 12px;
-        line-height: 1.5;
-    }
-
-    /* 휴가 달력 */
-    .calendar-card {
-        padding: 10px;
-    }
-
-    .calendar-day {
-        min-height: 75px;
-        padding: 6px 3px;
-    }
-
-    .calendar-day .day-number {
-        font-size: 11px;
-    }
-
-    .calendar-vacation-item {
-        font-size: 9px;
-        padding: 3px 2px;
-    }
-
-    .replacement-label {
-        font-size: 8px;
-    }
-}
-
-@media (max-width: 450px) {
-
-    #open-members-button,
-    #back-organization-button {
-        padding: 10px 12px;
-        font-size: 12px;
-        white-space: nowrap;
-    }
-
-    .management-add-area {
-        align-items: stretch;
-    }
-
-    .management-name-input {
-        flex-basis: 100%;
-    }
-
-    .management-role-select {
-        flex: 1;
-    }
-
-    .management-member {
-        padding: 9px 7px;
-        gap: 5px;
-    }
-
-    .member-actions {
-        gap: 3px;
-    }
-
-    .order-management-member {
-        width: 24px;
-        height: 26px;
-        font-size: 10px;
-    }
-
-    .move-management-member,
-    .delete-management-member {
-        padding: 6px 7px;
-        font-size: 10px;
-    }
-
-    .calendar-day {
-        min-height: 70px;
-    }
-
-    .vacation-detail-card {
-        padding: 14px;
-    }
-
-    .vacation-add-area {
-        flex-direction: column;
-    }
-
-    .vacation-add-area button {
-        min-height: 38px;
-    }
-}
-
-/* ==========================================
-   조직도 대체인력 상태
-========================================== */
-
-.team-status.substitute {
-    background: #e3edff;
-    color: #3974c6;
 }

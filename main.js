@@ -6,1187 +6,1225 @@ import {
     doc,
     getDoc,
     setDoc,
+    addDoc,
+    updateDoc,
+    deleteDoc,
     onSnapshot,
-    runTransaction
+    getDocs,
+    writeBatch
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
-
 
 /* ==========================================
    AUREUM BOARD
-   조직도 기본 데이터
+   체험주택 관리
 ========================================== */
 
-const organizationData = [
-    { name: "1반", teams: ["평화팀", "사랑팀"] },
-    { name: "2반", teams: ["호!팀", "우주팀"] },
-    { name: "3반", teams: ["동광팀", "지구팀", "나비팀"] },
-    { name: "4반", teams: ["코스모스팀", "해바라기팀", "리앙팀"] }
-];
-
-const organizationContainer = document.getElementById(
-    "organization-container"
-);
-
-const memberData = {
-    "평화팀": [],
-    "사랑팀": [],
-    "호!팀": [],
-    "우주팀": [],
-    "동광팀": [],
-    "지구팀": [],
-    "나비팀": [],
-    "코스모스팀": [],
-    "해바라기팀": [],
-    "리앙팀": []
+const COLLECTIONS = {
+    settings: "houseBoardSettings",
+    expenses: "houseBoardExpenses",
+    memos: "houseBoardMemos",
+    questions: "houseBoardQuestions",
+    questionResponses: "houseBoardQuestionResponses",
+    surveyQuestions: "houseBoardSurveyQuestions",
+    surveyResponses: "houseBoardSurveyResponses"
 };
 
-const wheelchairData = {
-    "평화팀": [],
-    "사랑팀": [],
-    "호!팀": [],
-    "우주팀": [],
-    "동광팀": [],
-    "지구팀": [],
-    "나비팀": [],
-    "코스모스팀": [],
-    "해바라기팀": [],
-    "리앙팀": []
+const $ = (id) => document.getElementById(id);
+
+let settings = {
+    person1Name: "이용인 A",
+    person2Name: "이용인 B",
+    startDate: "",
+    budgets: {
+        person1: 0,
+        person2: 0,
+        company: 0
+    }
 };
 
-const roleData = {
-    "평화팀": {},
-    "사랑팀": {},
-    "호!팀": {},
-    "우주팀": {},
-    "동광팀": {},
-    "지구팀": {},
-    "나비팀": {},
-    "코스모스팀": {},
-    "해바라기팀": {},
-    "리앙팀": {}
-};
+let expenses = [];
+let memos = [];
+let questions = [];
 
+let surveyQuestions = [];
+let surveyResponses = [];
+
+let selectedMemoPerson = "person1";
+let selectedSurveyPerson = "person1";
+
+let editingExpenseId = null;
+
+let activeQuestion = null;
+let firstQuestionAnswer = null;
+let secondQuestionAnswer = null;
+let selectedQuestionAnswer = null;
+
+let surveyIndex = 0;
+let surveyPendingRating = null;
+let surveySessionId = null;
 
 /* ==========================================
-   공통 설정 및 데이터
+   공통 함수
 ========================================== */
 
-const memberDocument = doc(db, "settings", "members");
-const organizationDocument = doc(db, "settings", "organization");
-const vacationCollection = collection(db, "vacations");
+function nowData() {
+    const date = new Date();
 
-const vacationData = {};
-const vacationReplacementData = {};
+    return {
+        createdAtMs: date.getTime(),
+        createdAtText: date.toLocaleString("ko-KR")
+    };
+}
 
-let calendarDate = new Date();
-let selectedVacationDate = null;
+function formatMoney(value) {
+    return Number(value || 0).toLocaleString("ko-KR") + "원";
+}
 
+function formatDate(value) {
+    if (!value) return "";
 
-function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, character => {
-        const entities = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        };
-
-        return entities[character];
+    return new Date(value).toLocaleString("ko-KR", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
     });
 }
 
-function getMemberRole(team, member) {
-    return roleData[team]?.[member] || "user";
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
 }
 
-function getRoleIcon(role) {
-    return role === "provider" ? "👨‍💼" : "🧑";
+function showMessage(message) {
+    alert(message);
+}
+
+function setConnectionStatus(message, connected = true) {
+    const element = $("connectionStatus");
+
+    if (!element) return;
+
+    element.textContent = message;
+    element.style.color = connected ? "#496d55" : "#c75c5c";
+}
+
+/* ==========================================
+   화면 이동
+========================================== */
+
+document.querySelectorAll(".nav-item").forEach((button) => {
+    button.addEventListener("click", () => {
+        const viewName = button.dataset.view;
+
+        document.querySelectorAll(".nav-item").forEach((item) => {
+            item.classList.remove("active");
+        });
+
+        document.querySelectorAll(".view").forEach((view) => {
+            view.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+        const target = $(viewName + "View");
+
+        if (target) target.classList.add("active");
+    });
+});
+
+/* ==========================================
+   Firebase 실시간 연결
+========================================== */
+
+
+function startRealtimeListeners() {
+    onSnapshot(doc(db, COLLECTIONS.settings, "current"), (snapshot) => {
+        if (snapshot.exists()) {
+            settings = {
+                ...settings,
+                ...snapshot.data(),
+                budgets: {
+                    person1: 0,
+                    person2: 0,
+                    company: 0,
+                    ...(snapshot.data().budgets || {})
+                }
+            };
+        }
+
+        renderSettings();
+        renderBudget();
+    }, (error) => {
+        console.error(error);
+        setConnectionStatus("연결 오류", false);
+    });
+
+    onSnapshot(collection(db, COLLECTIONS.expenses), (snapshot) => {
+        expenses = snapshot.docs.map((item) => ({
+            id: item.id,
+            ...item.data()
+        }));
+
+        expenses.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+
+        renderBudget();
+        renderExpenses();
+    });
+
+    onSnapshot(collection(db, COLLECTIONS.memos), (snapshot) => {
+        memos = snapshot.docs.map((item) => ({
+            id: item.id,
+            ...item.data()
+        }));
+
+        memos.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+
+        renderMemos();
+    });
+
+    onSnapshot(collection(db, COLLECTIONS.questions), (snapshot) => {
+        questions = snapshot.docs.map((item) => ({
+            id: item.id,
+            ...item.data()
+        }));
+
+        questions.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+
+        renderQuestionList();
+    });
+
+    onSnapshot(collection(db, COLLECTIONS.surveyQuestions), (snapshot) => {
+        surveyQuestions = snapshot.docs.map((item) => ({
+            id: item.id,
+            ...item.data()
+        }));
+
+        surveyQuestions.sort((a, b) => {
+            const timeA = a.createdAtMs || 0;
+            const timeB = b.createdAtMs || 0;
+
+            if (timeA !== timeB) return timeA - timeB;
+
+            return a.id.localeCompare(b.id);
+        });
+
+        renderSurveyQuestions();
+    });
+
+    onSnapshot(collection(db, COLLECTIONS.surveyResponses), (snapshot) => {
+        surveyResponses = snapshot.docs.map((item) => ({
+            id: item.id,
+            ...item.data()
+        }));
+
+        renderSurveyResults();
+    });
+
+    setConnectionStatus("실시간 연결 중");
 }
 
 
 /* ==========================================
-   FIREBASE 구성원 데이터 관리
+   체험 설정
 ========================================== */
 
-// 최초 구성원 데이터 생성
-async function saveMembers() {
+async function saveSettings() {
     try {
-        await runTransaction(db, async transaction => {
-            const snapshot = await transaction.get(memberDocument);
+        await setDoc(doc(db, COLLECTIONS.settings, "current"), settings);
 
-            if (!snapshot.exists()) {
-                transaction.set(memberDocument, {
-                    teams: memberData,
-                    wheelchair: wheelchairData,
-                    roles: roleData
-                });
-            }
-        });
+        showMessage("체험 설정을 저장했습니다.");
     } catch (error) {
-        console.error("구성원 초기화 오류:", error);
+        console.error(error);
+        showMessage("설정 저장에 실패했습니다. Firebase 권한을 확인해 주세요.");
     }
 }
 
+function renderSettings() {
+    if ($("headerPerson1")) {
+        $("headerPerson1").textContent = settings.person1Name || "이용인 A";
+    }
 
-// 구성원 추가
-async function addMemberSafely(team, name, role, isWheelchair) {
-    return await runTransaction(db, async transaction => {
-        const snapshot = await transaction.get(memberDocument);
+    if ($("headerPerson2")) {
+        $("headerPerson2").textContent = settings.person2Name || "이용인 B";
+    }
 
-        const data = snapshot.exists() ? snapshot.data() : {};
+    if ($("budgetPerson1Name")) {
+        $("budgetPerson1Name").textContent = settings.person1Name || "이용인 A";
+    }
 
-        const teams = { ...(data.teams || {}) };
-        const wheelchair = { ...(data.wheelchair || {}) };
-        const roles = { ...(data.roles || {}) };
+    if ($("budgetPerson2Name")) {
+        $("budgetPerson2Name").textContent = settings.person2Name || "이용인 B";
+    }
 
-        const currentMembers = teams[team] || [];
-        const currentWheelchair = wheelchair[team] || [];
-        const currentRoles = { ...(roles[team] || {}) };
+    if ($("person1Name")) {
+        $("person1Name").value = settings.person1Name || "";
+    }
 
-        if (currentMembers.includes(name)) {
-            return false;
-        }
+    if ($("person2Name")) {
+        $("person2Name").value = settings.person2Name || "";
+    }
 
-        teams[team] = [...currentMembers, name];
+    if ($("experienceStart")) {
+        $("experienceStart").value = settings.startDate || "";
+    }
 
-        wheelchair[team] = isWheelchair
-            ? [...currentWheelchair, name]
-            : currentWheelchair;
+    if ($("person1Budget")) {
+        $("person1Budget").value = settings.budgets?.person1 || 0;
+    }
 
-        currentRoles[name] = role;
-        roles[team] = currentRoles;
+    if ($("person2Budget")) {
+        $("person2Budget").value = settings.budgets?.person2 || 0;
+    }
 
-        transaction.set(memberDocument, {
-            teams,
-            wheelchair,
-            roles
-        });
-
-        return true;
-    });
+    if ($("companyBudget")) {
+        $("companyBudget").value = settings.budgets?.company || 0;
+    }
 }
 
+$("editExperienceBtn")?.addEventListener("click", () => {
+    $("experienceSettings")?.classList.remove("hidden");
+});
 
-// 구성원 삭제
-async function deleteMemberSafely(team, name) {
-    return await runTransaction(db, async transaction => {
-        const snapshot = await transaction.get(memberDocument);
+$("closeSettingsBtn")?.addEventListener("click", () => {
+    $("experienceSettings")?.classList.add("hidden");
+});
 
-        if (!snapshot.exists()) return false;
+$("saveExperienceBtn")?.addEventListener("click", async () => {
+    const person1Budget = Number($("person1Budget")?.value || 0);
+    const person2Budget = Number($("person2Budget")?.value || 0);
+    const companyBudget = Number($("companyBudget")?.value || 0);
 
-        const data = snapshot.data();
+    if (person1Budget < 0 || person2Budget < 0 || companyBudget < 0) {
+        showMessage("예산은 0원 이상으로 입력해 주세요.");
+        return;
+    }
 
-        const teams = { ...(data.teams || {}) };
-        const wheelchair = { ...(data.wheelchair || {}) };
-        const roles = { ...(data.roles || {}) };
+    settings.person1Name = $("person1Name")?.value.trim() || "이용인 A";
+    settings.person2Name = $("person2Name")?.value.trim() || "이용인 B";
+    settings.startDate = $("experienceStart")?.value || "";
 
-        const currentMembers = teams[team] || [];
+    settings.budgets = {
+        person1: person1Budget,
+        person2: person2Budget,
+        company: companyBudget
+    };
 
-        if (!currentMembers.includes(name)) return false;
+    await saveSettings();
+    renderSettings();
+    renderBudget();
 
-        teams[team] = currentMembers.filter(member => member !== name);
+    $("experienceSettings")?.classList.add("hidden");
+});;
 
-        wheelchair[team] = (wheelchair[team] || [])
-            .filter(member => member !== name);
+/* ==========================================
+   예산 관리
+========================================== */
 
-        const currentRoles = { ...(roles[team] || {}) };
-        delete currentRoles[name];
-        roles[team] = currentRoles;
-
-        transaction.set(memberDocument, {
-            teams,
-            wheelchair,
-            roles
-        });
-
-        return true;
-    });
+function getSpent(owner) {
+    return expenses
+        .filter((item) => item.owner === owner)
+        .reduce((total, item) => total + Number(item.amount || 0), 0);
 }
 
+function renderBudget() {
+    const owners = ["person1", "person2", "company"];
 
-// 구성원 팀 이동
-async function moveMemberSafely(fromTeam, targetTeam, name) {
-    return await runTransaction(db, async transaction => {
-        const snapshot = await transaction.get(memberDocument);
+    let totalBudget = 0;
+    let totalSpent = 0;
 
-        if (!snapshot.exists()) return false;
+    owners.forEach((owner) => {
+        const initial = Number(settings.budgets?.[owner] || 0);
+        const spent = getSpent(owner);
+        const balance = initial - spent;
 
-        const data = snapshot.data();
+        totalBudget += initial;
+        totalSpent += spent;
 
-        const teams = { ...(data.teams || {}) };
-        const wheelchair = { ...(data.wheelchair || {}) };
-        const roles = { ...(data.roles || {}) };
+        const initialElement = $(owner + "Initial");
+        const spentElement = $(owner + "Spent");
+        const balanceElement = $(owner + "Balance");
 
-        const sourceMembers = teams[fromTeam] || [];
-        const targetMembers = teams[targetTeam] || [];
-
-        if (!sourceMembers.includes(name) || targetMembers.includes(name)) {
-            return false;
-        }
-
-        const isWheelchair = (wheelchair[fromTeam] || []).includes(name);
-        const memberRole = roles[fromTeam]?.[name] || "user";
-
-        teams[fromTeam] = sourceMembers.filter(member => member !== name);
-        teams[targetTeam] = [...targetMembers, name];
-
-        wheelchair[fromTeam] = (wheelchair[fromTeam] || [])
-            .filter(member => member !== name);
-
-        wheelchair[targetTeam] = wheelchair[targetTeam] || [];
-
-        if (isWheelchair) {
-            wheelchair[targetTeam].push(name);
-        }
-
-        roles[fromTeam] = { ...(roles[fromTeam] || {}) };
-        roles[targetTeam] = { ...(roles[targetTeam] || {}) };
-
-        delete roles[fromTeam][name];
-        roles[targetTeam][name] = memberRole;
-
-        transaction.set(memberDocument, {
-            teams,
-            wheelchair,
-            roles
-        });
-
-        return true;
+        if (initialElement) initialElement.textContent = formatMoney(initial);
+        if (spentElement) spentElement.textContent = formatMoney(spent);
+        if (balanceElement) balanceElement.textContent = formatMoney(balance);
     });
-}
 
-
-// 구성원 순서 변경
-async function reorderMemberSafely(team, fromIndex, toIndex) {
-    return await runTransaction(db, async transaction => {
-        const snapshot = await transaction.get(memberDocument);
-
-        if (!snapshot.exists()) return false;
-
-        const data = snapshot.data();
-
-        const teams = { ...(data.teams || {}) };
-
-        const currentMembers = [...(teams[team] || [])];
-
-        if (
-            fromIndex < 0 ||
-            toIndex < 0 ||
-            fromIndex >= currentMembers.length ||
-            toIndex >= currentMembers.length
-        ) {
-            return false;
-        }
-
-        const [member] = currentMembers.splice(fromIndex, 1);
-
-        currentMembers.splice(toIndex, 0, member);
-
-        teams[team] = currentMembers;
-
-        transaction.set(memberDocument, {
-            teams,
-            wheelchair: data.wheelchair || wheelchairData,
-            roles: data.roles || roleData
-        });
-
-        return true;
-    });
+    if ($("totalBudget")) $("totalBudget").textContent = formatMoney(totalBudget);
+    if ($("totalSpent")) $("totalSpent").textContent = formatMoney(totalSpent);
+    if ($("totalBalance")) $("totalBalance").textContent = formatMoney(totalBudget - totalSpent);
 }
 
 
 /* ==========================================
-   FIREBASE 휴가 데이터 관리
+   지출 등록 / 수정 / 삭제
 ========================================== */
 
-// 휴가 등록 및 대체인력 진행 여부 저장
-async function setVacationSafely(date, team, isReplacement) {
-    const vacationDocument = doc(db, "vacations", date);
+$("addExpenseBtn")?.addEventListener("click", async () => {
+    const title = $("expenseName")?.value.trim();
+    const amount = Number($("expenseAmount")?.value || 0);
+    const owner = $("expenseOwner")?.value;
 
-    return await runTransaction(db, async transaction => {
-        const snapshot = await transaction.get(vacationDocument);
+    if (!title) {
+        showMessage("지출 항목을 입력해 주세요.");
+        return;
+    }
 
-        const data = snapshot.exists() ? snapshot.data() : {};
+    if (amount <= 0) {
+        showMessage("지출 금액을 확인해 주세요.");
+        return;
+    }
 
-        const teams = [...(data.teams || [])];
-        const replacementTeams = [...(data.replacementTeams || [])];
+    const time = nowData();
 
-        if (!teams.includes(team)) {
-            teams.push(team);
-        }
+    try {
+        if (editingExpenseId) {
+            await updateDoc(doc(db, COLLECTIONS.expenses, editingExpenseId), {
+                title,
+                amount,
+                owner
+            });
 
-        const wasReplacement = replacementTeams.includes(team);
-
-        if (isReplacement && !wasReplacement) {
-            replacementTeams.push(team);
-        } else if (!isReplacement && wasReplacement) {
-            const index = replacementTeams.indexOf(team);
-            replacementTeams.splice(index, 1);
-        }
-
-        transaction.set(vacationDocument, {
-            teams,
-            replacementTeams
-        });
-
-        return true;
-    });
-}
-
-
-// 휴가 삭제
-async function deleteVacationSafely(date, team) {
-    const vacationDocument = doc(db, "vacations", date);
-
-    return await runTransaction(db, async transaction => {
-        const snapshot = await transaction.get(vacationDocument);
-
-        if (!snapshot.exists()) return false;
-
-        const data = snapshot.data();
-
-        const teams = (data.teams || [])
-            .filter(item => item !== team);
-
-        const replacementTeams = (data.replacementTeams || [])
-            .filter(item => item !== team);
-
-        if (teams.length === 0) {
-            transaction.delete(vacationDocument);
+            editingExpenseId = null;
+            $("addExpenseBtn").textContent = "지출 등록";
         } else {
-            transaction.set(vacationDocument, {
-                teams,
-                replacementTeams
+            await addDoc(collection(db, COLLECTIONS.expenses), {
+                title,
+                amount,
+                owner,
+                ...time
             });
         }
 
-        return true;
+        $("expenseName").value = "";
+        $("expenseAmount").value = "";
+    } catch (error) {
+        console.error(error);
+        showMessage("지출 저장에 실패했습니다.");
+    }
+});
+
+function renderExpenses() {
+    const list = $("expenseList");
+    if (!list) return;
+
+    const filter = $("expenseFilter")?.value || "all";
+
+    const filtered = expenses.filter((item) => {
+        return filter === "all" || item.owner === filter;
+    });
+
+    if ($("expenseHistoryTotal")) {
+        $("expenseHistoryTotal").textContent = expenses.length + "건";
+    }
+
+    if (!filtered.length) {
+        list.innerHTML = '<div class="empty-state">등록된 지출 내역이 없습니다.</div>';
+        return;
+    }
+
+    list.innerHTML = filtered.map((item) => {
+        const ownerName = {
+            person1: settings.person1Name,
+            person2: settings.person2Name,
+            company: "회사"
+        }[item.owner] || "미지정";
+
+        return `
+            <div class="expense-item">
+                <div>
+                    <div class="expense-item-date">${escapeHTML(formatDate(item.createdAtMs))}</div>
+                    <div class="expense-item-name">${escapeHTML(item.title)}</div>
+                    <div class="expense-item-owner">${escapeHTML(ownerName)}</div>
+                </div>
+                <div class="expense-item-amount">${formatMoney(item.amount)}</div>
+                <div class="item-actions">
+                    <button type="button" data-edit-expense="${item.id}">수정</button>
+                    <button type="button" data-delete-expense="${item.id}">삭제</button>
+                </div>
+            </div>
+        `;
+    }).join("");
+
+    list.querySelectorAll("[data-edit-expense]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const item = expenses.find((expense) => expense.id === button.dataset.editExpense);
+            if (!item) return;
+
+            editingExpenseId = item.id;
+
+            $("expenseName").value = item.title;
+            $("expenseAmount").value = item.amount;
+            $("expenseOwner").value = item.owner;
+
+            $("addExpenseBtn").textContent = "수정 저장";
+            $("expenseName").focus();
+        });
+    });
+
+    list.querySelectorAll("[data-delete-expense]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            if (!confirm("이 지출 내역을 삭제할까요?")) return;
+
+            await deleteDoc(doc(db, COLLECTIONS.expenses, button.dataset.deleteExpense));
+
+            if (editingExpenseId === button.dataset.deleteExpense) {
+                editingExpenseId = null;
+                $("addExpenseBtn").textContent = "지출 등록";
+            }
+        });
     });
 }
 
+$("expenseFilter")?.addEventListener("change", renderExpenses);
+
+$("toggleExpensesBtn")?.addEventListener("click", () => {
+    $("expenseHistoryArea")?.classList.toggle("hidden");
+});
 
 /* ==========================================
-   FIREBASE 실시간 데이터 연결
+   이용인 메모
 ========================================== */
 
-function startFirebaseSync() {
+document.querySelectorAll("#memoPersonTabs .person-tab").forEach((button) => {
+    button.addEventListener("click", () => {
+        selectedMemoPerson = button.dataset.person;
 
-    getDoc(organizationDocument)
-        .then(snapshot => {
-            if (!snapshot.exists()) {
-                return setDoc(organizationDocument, {
-                    classes: organizationData
-                });
-            }
-        })
-        .catch(error => {
-            console.error("조직도 연결 오류:", error);
+        document.querySelectorAll("#memoPersonTabs .person-tab").forEach((item) => {
+            item.classList.remove("active");
         });
 
+        button.classList.add("active");
+        renderMemos();
+    });
+});
 
-    // 구성원 실시간 동기화
-    onSnapshot(
-        memberDocument,
+$("addMemoBtn")?.addEventListener("click", async () => {
+    const category = $("memoCategory")?.value || "기타";
+    const content = $("memoContent")?.value.trim();
 
-        snapshot => {
-            if (!snapshot.exists()) {
-                saveMembers();
+    if (!content) {
+        showMessage("메모 내용을 입력해 주세요.");
+        return;
+    }
+
+    try {
+        await addDoc(collection(db, COLLECTIONS.memos), {
+            person: selectedMemoPerson,
+            category,
+            content,
+            ...nowData()
+        });
+
+        $("memoContent").value = "";
+    } catch (error) {
+        console.error(error);
+        showMessage("메모 저장에 실패했습니다.");
+    }
+});
+
+function renderMemos() {
+    const list = $("memoList");
+    if (!list) return;
+
+    const filtered = memos.filter((item) => item.person === selectedMemoPerson);
+
+    if (!filtered.length) {
+        list.innerHTML = '<div class="empty-state">등록된 메모가 없습니다.</div>';
+        return;
+    }
+
+    list.innerHTML = filtered.map((item) => `
+        <div class="record-item">
+            <div class="record-date">${escapeHTML(formatDate(item.createdAtMs))}</div>
+            <div class="record-category">${escapeHTML(item.category)}</div>
+            <div class="record-content">${escapeHTML(item.content).replace(/\n/g, "<br>")}</div>
+            <div class="item-actions">
+                <button type="button" data-edit-memo="${item.id}">수정</button>
+                <button type="button" data-delete-memo="${item.id}">삭제</button>
+            </div>
+        </div>
+    `).join("");
+
+    list.querySelectorAll("[data-edit-memo]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const item = memos.find((memo) => memo.id === button.dataset.editMemo);
+            if (!item) return;
+
+            const content = prompt("메모 내용을 수정해 주세요.", item.content);
+            if (content === null || !content.trim()) return;
+
+            await updateDoc(doc(db, COLLECTIONS.memos, item.id), {
+                content: content.trim()
+            });
+        });
+    });
+
+    list.querySelectorAll("[data-delete-memo]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            if (!confirm("이 메모를 삭제할까요?")) return;
+
+            await deleteDoc(doc(db, COLLECTIONS.memos, button.dataset.deleteMemo));
+        });
+    });
+}
+
+/* ==========================================
+   질문하기 - 질문 등록
+========================================== */
+
+$("addQuestionOptionBtn")?.addEventListener("click", () => {
+    const container = $("questionOptions");
+    if (!container) return;
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "question-option-input";
+    input.placeholder = "선택지 입력";
+
+    container.appendChild(input);
+});
+
+$("saveQuestionBtn")?.addEventListener("click", async () => {
+    const title = $("questionTitle")?.value.trim();
+
+    const options = [...document.querySelectorAll(".question-option-input")]
+        .map((input) => input.value.trim())
+        .filter(Boolean);
+
+    if (!title || options.length < 2) {
+        showMessage("질문과 선택지를 2개 이상 입력해 주세요.");
+        return;
+    }
+
+    try {
+        await addDoc(collection(db, COLLECTIONS.questions), {
+            title,
+            options,
+            ...nowData()
+        });
+
+        $("questionTitle").value = "";
+
+        document.querySelectorAll(".question-option-input").forEach((input, index) => {
+            if (index < 2) input.value = "";
+            else input.remove();
+        });
+
+        showMessage("질문을 저장했습니다.");
+    } catch (error) {
+        console.error(error);
+        showMessage("질문 저장에 실패했습니다.");
+    }
+});
+
+function renderQuestionList() {
+    const list = $("savedQuestionList");
+    if (!list) return;
+
+    if (!questions.length) {
+        list.innerHTML = '<div class="empty-state">등록된 질문이 없습니다.</div>';
+        return;
+    }
+
+    list.innerHTML = questions.map((item) => `
+        <div class="saved-question-item">
+            <strong>${escapeHTML(item.title)}</strong>
+            <div class="saved-question-options">
+                ${item.options.map((option) => `<span>${escapeHTML(option)}</span>`).join(" · ")}
+            </div>
+            <div class="item-actions">
+                <button type="button" data-play-question="${item.id}">질문하기</button>
+                <button type="button" data-edit-question="${item.id}">수정</button>
+                <button type="button" data-delete-question="${item.id}">삭제</button>
+            </div>
+        </div>
+    `).join("");
+
+    list.querySelectorAll("[data-play-question]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const item = questions.find((question) => question.id === button.dataset.playQuestion);
+            if (item) openQuestion(item);
+        });
+    });
+
+    list.querySelectorAll("[data-edit-question]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const item = questions.find((question) => question.id === button.dataset.editQuestion);
+            if (!item) return;
+
+            const title = prompt("질문을 수정해 주세요.", item.title);
+            if (title === null || !title.trim()) return;
+
+            const optionsText = prompt(
+                "선택지를 쉼표(,)로 구분해 입력해 주세요.",
+                item.options.join(", ")
+            );
+
+            if (optionsText === null) return;
+
+            const options = optionsText.split(",").map((value) => value.trim()).filter(Boolean);
+
+            if (options.length < 2) {
+                showMessage("선택지는 2개 이상 필요합니다.");
                 return;
             }
 
-            const data = snapshot.data();
-
-            Object.keys(memberData).forEach(team => {
-                memberData[team] = Array.isArray(data.teams?.[team])
-                    ? data.teams[team]
-                    : [];
-
-                wheelchairData[team] = Array.isArray(data.wheelchair?.[team])
-                    ? data.wheelchair[team]
-                    : [];
-
-                roleData[team] = {};
-
-                memberData[team].forEach(member => {
-                    roleData[team][member] =
-                        data.roles?.[team]?.[member] || "user";
-                });
+            await updateDoc(doc(db, COLLECTIONS.questions, item.id), {
+                title: title.trim(),
+                options
             });
+        });
+    });
 
-            renderOrganization();
+    list.querySelectorAll("[data-delete-question]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            if (!confirm("이 질문을 삭제할까요?")) return;
 
-            const membersPage = document.getElementById("members-page");
+            await deleteDoc(doc(db, COLLECTIONS.questions, button.dataset.deleteQuestion));
+        });
+    });
+}
 
-            if (membersPage?.classList.contains("active")) {
-                renderMembersPage();
-            }
-        },
-
-        error => {
-            console.error("구성원 실시간 연결 오류:", error);
-        }
-    );
+/* ==========================================
+   질문하기 - 응답 진행
+========================================== */
 
 
-    // 휴가 실시간 동기화
-    onSnapshot(
-        vacationCollection,
+function openQuestion(question) {
+    activeQuestion = question;
+    firstQuestionAnswer = null;
+    secondQuestionAnswer = null;
+    selectedQuestionAnswer = null;
 
-        snapshot => {
-            Object.keys(vacationData).forEach(date => {
-                delete vacationData[date];
-            });
+    if ($("questionPlayArea")) {
+        $("questionPlayArea").classList.remove("hidden");
+    }
 
-            Object.keys(vacationReplacementData).forEach(date => {
-                delete vacationReplacementData[date];
-            });
-
-            snapshot.forEach(documentSnapshot => {
-                const data = documentSnapshot.data();
-
-                vacationData[documentSnapshot.id] =
-                    Array.isArray(data.teams) ? data.teams : [];
-
-                vacationReplacementData[documentSnapshot.id] =
-                    Array.isArray(data.replacementTeams)
-                        ? data.replacementTeams
-                        : [];
-            });
-
-            renderCalendar();
-            renderVacationDetail();
-            renderOrganization();
-        },
-
-        error => {
-            console.error("휴가 실시간 연결 오류:", error);
-        }
-    );
+    showQuestionOptions(question.options, 1);
 }
 
 
-/* ==========================================
-   조직도 화면
-========================================== */
+function showQuestionOptions(options, round) {
+    selectedQuestionAnswer = null;
 
-function renderOrganization() {
-    if (!organizationContainer) return;
+    $("activeQuestionTitle").textContent = activeQuestion.title;
+    $("questionProgress").textContent = "";
 
-    const today = new Date();
+    const container = $("activeQuestionOptions");
 
-    const todayKey =
-        `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    container.innerHTML = options.map((option, index) => `
+        <button type="button" class="answer-option" data-answer="${index}">
+            ${escapeHTML(option)}
+        </button>
+    `).join("");
 
-    const todayVacations = vacationData[todayKey] || [];
-    const todayReplacements = vacationReplacementData[todayKey] || [];
+    container.querySelectorAll(".answer-option").forEach((button) => {
+        button.addEventListener("click", () => {
+            container.querySelectorAll(".answer-option").forEach((item) => {
+                item.classList.remove("selected");
+            });
 
-    const totalTeams = organizationData.reduce(
-        (total, group) => total + group.teams.length, 0
-    );
-
-    let providerCount = 0;
-    let userCount = 0;
-    let wheelchairCount = 0;
-
-    Object.keys(memberData).forEach(team => {
-        memberData[team].forEach(member => {
-            if (getMemberRole(team, member) === "provider") {
-                providerCount++;
-            } else {
-                userCount++;
-            }
+            button.classList.add("selected");
+            selectedQuestionAnswer = options[Number(button.dataset.answer)];
         });
-
-        wheelchairCount += wheelchairData[team].length;
     });
 
-    const organizationTitle = document.querySelector(
-        "#organization-page .section-header h2"
-    );
+    $("questionResult")?.classList.add("hidden");
+    $("shuffleQuestionBtn")?.classList.toggle("hidden", round !== 1);
+    $("confirmQuestionBtn")?.classList.remove("hidden");
+}
 
-    if (organizationTitle) {
-        let summary = document.getElementById("organization-summary");
+$("closeQuestionPlayBtn")?.addEventListener("click", () => {
+    $("questionPlayArea")?.classList.add("hidden");
+});
 
-        if (!summary) {
-            summary = document.createElement("span");
-            summary.id = "organization-summary";
-            organizationTitle.appendChild(summary);
-        }
 
-        summary.textContent =
-            ` ${totalTeams}팀 · 제공인력 ${providerCount}명 · 이용인 ${userCount}명 (휠체어 ${wheelchairCount}대)`;
+$("confirmQuestionBtn")?.addEventListener("click", () => {
+    if (!activeQuestion || !selectedQuestionAnswer) {
+        showMessage("선택지를 먼저 눌러 주세요.");
+        return;
     }
 
-    organizationContainer.innerHTML = organizationData.map(group => `
-        <div class="class-card">
+    // 첫 번째 응답
+    if (!firstQuestionAnswer) {
+        firstQuestionAnswer = selectedQuestionAnswer;
 
-            <div class="class-header">
-                <h3>${escapeHTML(group.name)}</h3>
+        $("questionResult").textContent =
+            "첫 번째 응답: " + firstQuestionAnswer;
+
+        $("questionResult")?.classList.remove("hidden");
+        $("confirmQuestionBtn").classList.add("hidden");
+        $("shuffleQuestionBtn").classList.remove("hidden");
+
+        return;
+    }
+
+    // 두 번째 응답
+    secondQuestionAnswer = selectedQuestionAnswer;
+
+    $("questionResult").innerHTML = `
+        <div>첫 번째 응답: <strong>${escapeHTML(firstQuestionAnswer)}</strong></div>
+        <div>두 번째 응답: <strong>${escapeHTML(secondQuestionAnswer)}</strong></div>
+    `;
+
+    $("questionResult").classList.remove("hidden");
+    $("confirmQuestionBtn").classList.add("hidden");
+    $("shuffleQuestionBtn").classList.add("hidden");
+
+    showMessage("두 번의 선택을 확인했습니다.");
+});
+;
+
+$("shuffleQuestionBtn")?.addEventListener("click", () => {
+    if (!firstQuestionAnswer || !activeQuestion) return;
+
+    const shuffled = [...activeQuestion.options];
+
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    showQuestionOptions(shuffled, 2);
+});
+
+/* ==========================================
+   자립생활 설문 - 질문 관리
+========================================== */
+
+
+
+function renderSurveyQuestions() {
+    const list = $("surveyQuestionList");
+    if (!list) return;
+
+    const input = $("surveyTitle");
+
+    if (input) {
+        input.placeholder = `${surveyQuestions.length + 1}번 설문을 등록하세요.`;
+    }
+
+    if (!surveyQuestions.length) {
+        list.innerHTML = '<div class="empty-state">등록된 설문 질문이 없습니다.</div>';
+        return;
+    }
+
+    list.innerHTML = surveyQuestions.map((item, index) => `
+        <div class="saved-question-item">
+            <strong>${index + 1}번 설문</strong>
+            <div>${escapeHTML(item.question)}</div>
+
+            <div class="item-actions">
+                <button type="button" data-edit-survey="${item.id}">수정</button>
+                <button type="button" data-delete-survey="${item.id}">삭제</button>
             </div>
+        </div>
+    `).join("");
 
-            <div class="team-list">
+    list.querySelectorAll("[data-edit-survey]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const item = surveyQuestions.find(
+                (question) => question.id === button.dataset.editSurvey
+            );
 
-                ${group.teams.map(team => {
-                    const isVacation = todayVacations.includes(team);
-                    const isReplacement = todayReplacements.includes(team);
+            if (!item) return;
 
-                    return `
-                        <div class="team-card">
+            const value = prompt("설문 질문을 수정해 주세요.", item.question);
 
-                            <div class="team-title-row">
-                                <h4>${escapeHTML(team)}</h4>
+            if (value === null || !value.trim()) return;
 
-                                <span class="team-status ${
-                                    isReplacement ? "substitute" : isVacation ? "vacation" : "working"
-                                }">
-                                    ${
-                                        isReplacement
-                                            ? "대체인력"
-                                            : isVacation
-                                                ? "휴가"
-                                                : "정상근무"
-                                    }
-                                </span>
-                            </div>
+            await updateDoc(doc(db, COLLECTIONS.surveyQuestions, item.id), {
+                question: value.trim()
+            });
+        });
+    });
 
-                            <div class="team-members">
+    list.querySelectorAll("[data-delete-survey]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            if (!confirm("이 설문 질문을 삭제할까요?")) return;
 
-                                ${(memberData[team] || []).length > 0
-                                    ? memberData[team].map(member => {
-                                        const role = getMemberRole(team, member);
-                                        const isWheelchair =
-                                            wheelchairData[team]?.includes(member);
+            await deleteDoc(
+                doc(db, COLLECTIONS.surveyQuestions, button.dataset.deleteSurvey)
+            );
+        });
+    });
+}
 
-                                        return `
-                                            <div class="team-member-row">
-                                                <span class="team-member-name">
-                                                    <span class="member-role-icon" title="${role === "provider" ? "제공인력" : "이용인"}">
-                                                        ${getRoleIcon(role)}
-                                                    </span>
-                                                    ${escapeHTML(member)}
-                                                    ${isWheelchair
-                                                        ? `<span class="wheelchair-icon" title="휠체어 이용">♿</span>`
-                                                        : ""
-                                                    }
-                                                </span>
-                                            </div>
-                                        `;
-                                    }).join("")
-                                    : `<div class="empty-member">등록된 구성원 없음</div>`
-                                }
+/* ==========================================
+   자립생활 설문 - 응답 진행
+========================================== */
 
-                            </div>
-                        </div>
-                    `;
-                }).join("")}
+document.querySelectorAll(".rating-button").forEach((button) => {
+    button.addEventListener("click", () => {
+        surveyPendingRating = Number(button.dataset.rating);
 
+        document.querySelectorAll(".rating-button").forEach((item) => {
+            item.classList.remove("selected");
+        });
+
+        button.classList.add("selected");
+    });
+});
+
+document.querySelectorAll("#surveyResultTabs .person-tab").forEach((button) => {
+    button.addEventListener("click", () => {
+        selectedSurveyPerson = button.dataset.person;
+
+        document.querySelectorAll("#surveyResultTabs .person-tab").forEach((item) => {
+            item.classList.remove("active");
+        });
+
+        button.classList.add("active");
+        renderSurveyResults();
+    });
+});
+
+$("startSurveyBtn")?.addEventListener("click", () => {
+    if (!surveyQuestions.length) {
+        showMessage("먼저 설문 질문을 등록해 주세요.");
+        return;
+    }
+
+    // 설문 시작 전에 선택한 이용인을 이번 설문 대상자로 고정합니다.
+    selectedSurveyPerson = $("surveyTarget")?.value || "person1";
+    surveySessionId = Date.now().toString();
+    surveyIndex = 0;
+    surveyPendingRating = null;
+
+    $("surveyTarget")?.classList.add("hidden");
+    $("surveyPlayArea")?.classList.remove("hidden");
+    $("startSurveyBtn")?.classList.add("hidden");
+
+    showSurveyQuestion();
+});
+
+function showSurveyQuestion() {
+    if (surveyIndex >= surveyQuestions.length) {
+        $("surveyPlayArea")?.classList.add("hidden");
+        $("surveyTarget")?.classList.remove("hidden");
+        $("startSurveyBtn")?.classList.remove("hidden");
+
+        $("surveyProgress").textContent = "";
+        $("activeSurveyQuestion").textContent = "";
+        $("nextSurveyQuestionBtn").textContent = "다음 질문";
+
+        surveyPendingRating = null;
+        surveySessionId = null;
+
+        showMessage("설문 응답이 모두 저장되었습니다.");
+        return;
+    }
+
+    const item = surveyQuestions[surveyIndex];
+
+    $("activeSurveyQuestion").textContent =
+        `${surveyIndex + 1}번 설문. ${item.question}`;
+
+    $("surveyProgress").textContent =
+        `${surveyIndex + 1}번 설문 / 전체 ${surveyQuestions.length}개`;
+
+    $("nextSurveyQuestionBtn").textContent =
+        surveyIndex === surveyQuestions.length - 1
+            ? "설문 완료"
+            : "다음 질문";
+
+    surveyPendingRating = null;
+
+    document.querySelectorAll(".rating-button").forEach((button) => {
+        button.classList.remove("selected");
+    });
+}
+
+$("nextSurveyQuestionBtn")?.addEventListener("click", async () => {
+    if (surveyPendingRating === null) {
+        showMessage("응답 점수를 선택해 주세요.");
+        return;
+    }
+
+    const item = surveyQuestions[surveyIndex];
+
+    if (!item) return;
+
+    try {
+        await addDoc(collection(db, COLLECTIONS.surveyResponses), {
+            person: selectedSurveyPerson,
+            sessionId: surveySessionId,
+            questionId: item.id,
+            questionText: item.question,
+            questionNumber: surveyIndex + 1,
+            rating: surveyPendingRating,
+            ...nowData()
+        });
+
+        surveyIndex++;
+        surveyPendingRating = null;
+
+        showSurveyQuestion();
+
+    } catch (error) {
+        console.error(error);
+        showMessage("설문 응답 저장에 실패했습니다.");
+    }
+});
+
+$("addSurveyQuestionBtn")?.addEventListener("click", async () => {
+    const input = $("surveyTitle");
+    const question = input?.value.trim();
+
+    if (!question) {
+        showMessage("설문 질문을 입력해 주세요.");
+        return;
+    }
+
+    try {
+        await addDoc(collection(db, COLLECTIONS.surveyQuestions), {
+            question,
+            ...nowData()
+        });
+
+        input.value = "";
+        input.placeholder = `${surveyQuestions.length + 1}번 설문을 등록하세요.`;
+
+    } catch (error) {
+        console.error(error);
+        showMessage("설문 질문 저장에 실패했습니다.");
+    }
+});
+;
+
+/* ==========================================
+   설문 결과
+========================================== */
+
+function renderSurveyResults() {
+    const container = $("surveyResults");
+    if (!container) return;
+
+    const filtered = surveyResponses
+        .filter((item) => item.person === selectedSurveyPerson)
+        .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+
+    if (!filtered.length) {
+        container.innerHTML = '<div class="empty-state">저장된 설문 결과가 없습니다.</div>';
+        return;
+    }
+
+    const ratingLabels = {
+        1: "😞 매우 싫어요",
+        2: "🙁 싫어요",
+        3: "😐 보통이에요",
+        4: "🙂 좋아요",
+        5: "😄 매우 좋아요"
+    };
+
+    container.innerHTML = filtered.map((item) => `
+        <div class="survey-result-item">
+            <strong>${escapeHTML(item.questionText)}</strong>
+            <div class="survey-result-score">
+                ${ratingLabels[item.rating] || item.rating + "점"}
+            </div>
+            <div class="record-date">
+                ${escapeHTML(formatDate(item.createdAtMs))}
             </div>
         </div>
     `).join("");
 }
 
-
 /* ==========================================
-   메뉴 이동
+   체험 종료 및 데이터 초기화
 ========================================== */
 
-const navButtons = document.querySelectorAll(".nav-button");
-const pages = document.querySelectorAll(".page");
+// 설문 질문은 유지하고, 설문 응답은 삭제합니다.
+async function deleteCollectionInBatches(collectionName) {
+    const snapshot = await getDocs(collection(db, collectionName));
 
-document.getElementById("open-members-button")
-    ?.addEventListener("click", () => {
+    const documents = snapshot.docs;
 
-        navButtons.forEach(nav => nav.classList.remove("active"));
-        pages.forEach(page => page.classList.remove("active"));
+    for (let i = 0; i < documents.length; i += 450) {
+        const batch = writeBatch(db);
 
-        document.getElementById("members-page")
-            ?.classList.add("active");
+        documents.slice(i, i + 450).forEach((item) => {
+            batch.delete(item.ref);
+        });
 
-        renderMembersPage();
-    });
+        await batch.commit();
+    }
+}
+
+function addResetButton() {
+    const settingsArea = $("experienceSettings");
+    if (!settingsArea || $("finishExperienceBtn")) return;
+
+    const button = document.createElement("button");
+
+    button.id = "finishExperienceBtn";
+    button.type = "button";
+    button.textContent = "체험 종료 및 데이터 초기화";
+    button.style.cssText = `
+        width:100%;
+        margin-top:20px;
+        padding:14px;
+        border:1px solid #c75c5c;
+        border-radius:10px;
+        background:#fff0f0;
+        color:#bd5555;
+        font-weight:700;
+        cursor:pointer;
+    `;
+
+    settingsArea.appendChild(button);
+
+    button.addEventListener("click", finishExperience);
+}
+
+async function finishExperience() {
+    const confirmed = confirm(
+        "체험을 종료하고 데이터를 초기화할까요?\n\n" +
+        "삭제되는 데이터:\n" +
+        "· 예산 및 지출 내역\n" +
+        "· 이용인 메모\n" +
+        "· 질문 응답 기록\n" +
+        "· 설문 응답 결과\n\n" +
+        "유지되는 데이터:\n" +
+        "· 설문 질문 목록\n\n" +
+        "초기화한 데이터는 복구할 수 없습니다."
+    );
+
+    if (!confirmed) return;
+
+    const secondConfirm = confirm("초기화를 진행할까요?");
+
+    if (!secondConfirm) return;
+
+    try {
+        setConnectionStatus("데이터 초기화 중", false);
+
+        await deleteCollectionInBatches(COLLECTIONS.expenses);
+        await deleteCollectionInBatches(COLLECTIONS.memos);
+        await deleteCollectionInBatches(COLLECTIONS.questions);
+        await deleteCollectionInBatches(COLLECTIONS.questionResponses);
+        await deleteCollectionInBatches(COLLECTIONS.surveyResponses);
+
+        settings = {
+            person1Name: "이용인 A",
+            person2Name: "이용인 B",
+            startDate: "",
+            budgets: {
+                person1: 0,
+                person2: 0,
+                company: 0
+            }
+        };
+
+        await setDoc(doc(db, COLLECTIONS.settings, "current"), settings);
+
+        editingExpenseId = null;
+
+// 질문하기 응답 상태 초기화
+activeQuestion = null;
+firstQuestionAnswer = null;
+secondQuestionAnswer = null;
+selectedQuestionAnswer = null;
 
 
-navButtons.forEach(button => {
-    button.addEventListener("click", () => {
-        const targetPage = button.dataset.page;
+$("questionPlayArea")?.classList.add("hidden");
 
-        navButtons.forEach(nav => nav.classList.remove("active"));
-        pages.forEach(page => page.classList.remove("active"));
+if ($("questionResult")) {
+    $("questionResult").textContent = "";
+    $("questionResult").classList.add("hidden");
+}
 
-        button.classList.add("active");
+if ($("activeQuestionTitle")) {
+    $("activeQuestionTitle").textContent = "";
+}
 
-        document.getElementById(`${targetPage}-page`)
-            ?.classList.add("active");
+if ($("activeQuestionOptions")) {
+    $("activeQuestionOptions").innerHTML = "";
+}
 
-        if (targetPage === "members") {
-            renderMembersPage();
+$("confirmQuestionBtn")?.classList.remove("hidden");
+$("shuffleQuestionBtn")?.classList.remove("hidden");
+
+// 자립생활 설문 응답 상태 초기화
+surveyIndex = 0;
+        surveyPendingRating = null;
+        surveySessionId = null;
+        selectedSurveyPerson = $("surveyTarget")?.value || "person1";
+
+        $("startSurveyBtn")?.classList.remove("hidden");
+        $("surveyPlayArea")?.classList.add("hidden");
+        $("surveyTarget")?.classList.remove("hidden");
+
+        if ($("activeSurveyQuestion")) {
+            $("activeSurveyQuestion").textContent = "";
         }
-    });
-});
 
+        if ($("surveyProgress")) {
+            $("surveyProgress").textContent = "";
+        }
 
-/* ==========================================
-   구성원 관리 화면
-========================================== */
-
-function renderMembersPage() {
-    const page = document.getElementById("members-page");
-
-    if (!page) return;
-
-    page.innerHTML = `
-        <div class="section-header">
-
-            <div>
-                <h2>구성원 관리</h2>
-                <p>각 팀의 구성원을 추가하고 이동 및 삭제할 수 있습니다.</p>
-            </div>
-
-            <button id="back-organization-button">
-                조직도로 돌아가기
-            </button>
-
-        </div>
-
-        <div class="members-management-list">
-
-            ${organizationData.map(group => `
-                <div class="management-class-card">
-
-                    <h3>${escapeHTML(group.name)}</h3>
-
-                    ${group.teams.map(team => `
-                        <div class="management-team">
-
-                            <div class="management-team-header">
-                                <strong>${escapeHTML(team)}</strong>
-                                <span>${memberData[team].length}명</span>
-                            </div>
-
-                            <div class="management-member-list">
-
-                                ${memberData[team].map((member, index) => {
-                                    const role = getMemberRole(team, member);
-                                    const isWheelchair =
-                                        wheelchairData[team]?.includes(member);
-
-                                    return `
-                                        <div class="management-member">
-
-                                            <span class="management-member-name">
-                                                ${getRoleIcon(role)}
-                                                ${escapeHTML(member)}
-                                                ${isWheelchair
-                                                    ? `<span class="wheelchair-icon" title="휠체어 이용">♿</span>`
-                                                    : ""
-                                                }
-                                                <small>
-                                                    ${role === "provider" ? "제공인력" : "이용인"}
-                                                </small>
-                                            </span>
-
-                                            <div class="member-actions">
-
-                                                <button
-                                                    class="order-management-member"
-                                                    data-team="${escapeHTML(team)}"
-                                                    data-index="${index}"
-                                                    data-direction="up"
-                                                    ${index === 0 ? "disabled" : ""}
-                                                    title="위로 이동">
-                                                    ▲
-                                                </button>
-
-                                                <button
-                                                    class="order-management-member"
-                                                    data-team="${escapeHTML(team)}"
-                                                    data-index="${index}"
-                                                    data-direction="down"
-                                                    ${index === memberData[team].length - 1 ? "disabled" : ""}
-                                                    title="아래로 이동">
-                                                    ▼
-                                                </button>
-
-                                                <button
-                                                    class="move-management-member"
-                                                    data-team="${escapeHTML(team)}"
-                                                    data-index="${index}">
-                                                    이동
-                                                </button>
-
-                                                <button
-                                                    class="delete-management-member"
-                                                    data-team="${escapeHTML(team)}"
-                                                    data-index="${index}">
-                                                    삭제
-                                                </button>
-
-                                            </div>
-                                        </div>
-                                    `;
-                                }).join("")}
-
-                            </div>
-
-                            <div class="management-add-area">
-
-                                <input
-                                    type="text"
-                                    class="management-name-input"
-                                    data-team="${escapeHTML(team)}"
-                                    placeholder="이름 입력"
-                                >
-
-                                <select class="management-role-select">
-                                    <option value="user">이용인</option>
-                                    <option value="provider">제공인력</option>
-                                </select>
-
-                                <label class="wheelchair-option">
-                                    <input type="checkbox" class="wheelchair-input">
-                                    휠체어
-                                </label>
-
-                                <button
-                                    class="management-add-button"
-                                    data-team="${escapeHTML(team)}">
-                                    추가
-                                </button>
-
-                            </div>
-
-                        </div>
-                    `).join("")}
-
-                </div>
-            `).join("")}
-
-        </div>
-    `;
-
-
-    // 조직도로 돌아가기
-    document.getElementById("back-organization-button")
-        ?.addEventListener("click", () => {
-
-            pages.forEach(page => page.classList.remove("active"));
-            navButtons.forEach(nav => nav.classList.remove("active"));
-
-            document.getElementById("organization-page")
-                ?.classList.add("active");
-
-            document.querySelector('[data-page="organization"]')
-                ?.classList.add("active");
+        document.querySelectorAll(".rating-button").forEach((button) => {
+            button.classList.remove("selected");
         });
 
+        $("expenseName").value = "";
+        $("expenseAmount").value = "";
+        $("memoContent").value = "";
 
-    // 구성원 순서 변경
-    page.querySelectorAll(".order-management-member").forEach(button => {
-        button.addEventListener("click", async () => {
+        renderSettings();
+        renderBudget();
 
-            const team = button.dataset.team;
-            const fromIndex = Number(button.dataset.index);
-            const direction = button.dataset.direction;
+        $("experienceSettings")?.classList.add("hidden");
 
-            const toIndex = direction === "up"
-                ? fromIndex - 1
-                : fromIndex + 1;
+        showMessage(
+            "체험 데이터 초기화가 완료되었습니다.\n설문 질문 목록은 그대로 유지됩니다."
+        );
 
-            if (
-                toIndex < 0 ||
-                toIndex >= memberData[team].length
-            ) {
-                return;
-            }
-
-            try {
-                const reordered = await reorderMemberSafely(
-                    team,
-                    fromIndex,
-                    toIndex
-                );
-
-                if (!reordered) {
-                    alert("구성원 순서를 변경하지 못했습니다. 화면을 확인해주세요.");
-                }
-
-            } catch (error) {
-                console.error("구성원 순서 변경 오류:", error);
-                alert("구성원 순서 변경에 실패했습니다.");
-            }
-        });
-    });
-
-
-    // 구성원 추가
-    page.querySelectorAll(".management-add-button").forEach(button => {
-        button.addEventListener("click", async () => {
-
-            const team = button.dataset.team;
-            const area = button.parentElement;
-
-            const input = area.querySelector(".management-name-input");
-            const roleSelect = area.querySelector(".management-role-select");
-            const wheelchairInput = area.querySelector(".wheelchair-input");
-
-            const name = input.value.trim();
-            const role = roleSelect.value;
-            const isWheelchair = role === "user" && wheelchairInput.checked;
-
-            if (!name) {
-                alert("이름을 입력해주세요.");
-                return;
-            }
-
-            try {
-                const added = await addMemberSafely(
-                    team,
-                    name,
-                    role,
-                    isWheelchair
-                );
-
-                if (!added) {
-                    alert("이미 해당 팀에 등록된 구성원입니다.");
-                    return;
-                }
-
-                input.value = "";
-                wheelchairInput.checked = false;
-                roleSelect.value = "user";
-
-            } catch (error) {
-                console.error("구성원 추가 오류:", error);
-                alert("구성원 추가에 실패했습니다.");
-            }
-        });
-    });
-
-
-    // 구성원 삭제
-    page.querySelectorAll(".delete-management-member").forEach(button => {
-        button.addEventListener("click", async () => {
-
-            const team = button.dataset.team;
-            const index = Number(button.dataset.index);
-            const member = memberData[team][index];
-
-            if (!member) return;
-
-            if (!confirm(`${member}님을 삭제할까요?`)) {
-                return;
-            }
-
-            try {
-                const deleted = await deleteMemberSafely(team, member);
-
-                if (!deleted) {
-                    alert("구성원 정보가 변경되어 삭제하지 못했습니다. 화면을 확인해주세요.");
-                }
-
-            } catch (error) {
-                console.error("구성원 삭제 오류:", error);
-                alert("구성원 삭제에 실패했습니다.");
-            }
-        });
-    });
-
-
-    // 구성원 팀 이동
-    page.querySelectorAll(".move-management-member").forEach(button => {
-        button.addEventListener("click", async () => {
-
-            const fromTeam = button.dataset.team;
-            const index = Number(button.dataset.index);
-            const member = memberData[fromTeam][index];
-
-            if (!member) return;
-
-            const targetTeam = prompt(
-                `${member}님을 이동할 팀 이름을 입력하세요.\n\n` +
-                Object.keys(memberData).join(", ")
-            );
-
-            if (!targetTeam) return;
-
-            if (!memberData[targetTeam]) {
-                alert("존재하지 않는 팀입니다.");
-                return;
-            }
-
-            if (targetTeam === fromTeam) {
-                alert("현재 소속된 팀입니다.");
-                return;
-            }
-
-            try {
-                const moved = await moveMemberSafely(
-                    fromTeam,
-                    targetTeam,
-                    member
-                );
-
-                if (!moved) {
-                    alert("구성원 정보가 변경되었거나 대상 팀에 이미 등록되어 있습니다. 화면을 확인해주세요.");
-                }
-
-            } catch (error) {
-                console.error("구성원 이동 오류:", error);
-                alert("구성원 이동에 실패했습니다.");
-            }
-        });
-    });
+        setConnectionStatus("실시간 연결 완료");
+    } catch (error) {
+        console.error(error);
+        setConnectionStatus("초기화 오류", false);
+        showMessage("초기화 중 오류가 발생했습니다. Firebase 권한을 확인해 주세요.");
+    }
 }
 
-
 /* ==========================================
-   휴가 달력
+   초기 실행
 ========================================== */
 
-function renderCalendar() {
-    const year = calendarDate.getFullYear();
-    const month = calendarDate.getMonth();
+async function initialize() {
+ 
 
-    const title = document.getElementById("calendar-title");
-    const daysContainer = document.getElementById("calendar-days");
+    // 설문은 시작 전 이용인을 먼저 선택할 수 있도록 초기 화면에 표시합니다.
+    $("surveyTarget")?.classList.remove("hidden");
+    $("surveyPlayArea")?.classList.add("hidden");
+    $("startSurveyBtn")?.classList.remove("hidden");
 
-    if (!title || !daysContainer) return;
+    try {
+        const settingsRef = doc(db, COLLECTIONS.settings, "current");
+        const snapshot = await getDoc(settingsRef);
 
-    title.textContent = `${year}년 ${month + 1}월`;
+        if (!snapshot.exists()) {
+            await setDoc(settingsRef, settings);
+        }
 
-    const firstDay = new Date(year, month, 1).getDay();
-    const lastDate = new Date(year, month + 1, 0).getDate();
+        renderSettings();
+        renderBudget();
+        addResetButton();
+        startRealtimeListeners();
 
-    const today = new Date();
-
-    let calendarHTML = "";
-
-    for (let i = 0; i < firstDay; i++) {
-        calendarHTML += `
-            <div class="calendar-day empty"></div>
-        `;
+    } catch (error) {
+        console.error(error);
+        setConnectionStatus("Firebase 연결 실패", false);
+        showMessage("Firebase 연결에 실패했습니다. Firestore 설정과 권한을 확인해 주세요.");
     }
-
-    for (let day = 1; day <= lastDate; day++) {
-        const dateKey =
-            `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-
-        const isToday =
-            year === today.getFullYear() &&
-            month === today.getMonth() &&
-            day === today.getDate();
-
-        const isSelected = selectedVacationDate === dateKey;
-
-        const teams = vacationData[dateKey] || [];
-        const replacementTeams = vacationReplacementData[dateKey] || [];
-
-        calendarHTML += `
-            <div class="calendar-day
-                ${isToday ? "today" : ""}
-                ${isSelected ? "selected-day" : ""}"
-                data-date="${dateKey}">
-
-                <div class="day-number">${day}</div>
-
-                <div class="calendar-vacation-list">
-
-                    ${teams.map(team => {
-                        const isReplacement = replacementTeams.includes(team);
-
-                        return `
-                            <div class="calendar-vacation-item ${
-                                isReplacement ? "replacement-vacation" : "normal-vacation"
-                            }">
-                                <span class="vacation-team-name">
-                                    ${escapeHTML(team)}
-                                </span>
-                                ${isReplacement
-                                    ? `<span class="replacement-label">(대체)</span>`
-                                    : ""
-                                }
-                            </div>
-                        `;
-                    }).join("")}
-
-                </div>
-
-            </div>
-        `;
-    }
-
-    daysContainer.innerHTML = calendarHTML;
-
-    daysContainer.querySelectorAll(".calendar-day:not(.empty)")
-        .forEach(dayElement => {
-
-            dayElement.addEventListener("click", () => {
-                selectedVacationDate = dayElement.dataset.date;
-
-                renderCalendar();
-                renderVacationDetail();
-            });
-        });
 }
 
-
-/* ==========================================
-   달력 월 이동
-========================================== */
-
-document.getElementById("prev-month")
-    ?.addEventListener("click", () => {
-        calendarDate.setMonth(calendarDate.getMonth() - 1);
-        renderCalendar();
-    });
-
-document.getElementById("next-month")
-    ?.addEventListener("click", () => {
-        calendarDate.setMonth(calendarDate.getMonth() + 1);
-        renderCalendar();
-    });
-
-
-/* ==========================================
-   날짜별 휴가 등록 및 관리
-========================================== */
-
-function renderVacationDetail() {
-    const container = document.getElementById("vacation-detail-container");
-
-    if (!container) return;
-
-    if (!selectedVacationDate) {
-        container.innerHTML = "";
-        return;
-    }
-
-    const teams = vacationData[selectedVacationDate] || [];
-    const replacementTeams =
-        vacationReplacementData[selectedVacationDate] || [];
-
-    container.innerHTML = `
-        <div class="vacation-detail-card">
-
-            <h3>${selectedVacationDate} 휴가 일정</h3>
-
-            <div class="vacation-add-area">
-
-                <select id="vacation-team-select">
-                    <option value="">팀 선택</option>
-
-                    ${Object.keys(memberData).map(team => `
-                        <option value="${escapeHTML(team)}">
-                            ${escapeHTML(team)}
-                        </option>
-                    `).join("")}
-                </select>
-
-                <label class="replacement-option">
-                    <input type="checkbox" id="replacement-checkbox">
-                    대체인력 진행
-                </label>
-
-                <button id="add-vacation-button">
-                    휴가 등록
-                </button>
-
-            </div>
-
-            <div id="vacation-team-list">
-
-                ${teams.length > 0
-                    ? teams.map(team => `
-                        <div class="vacation-team-item">
-
-                            <span>
-                                ${escapeHTML(team)}
-                                ${replacementTeams.includes(team)
-                                    ? `<small class="replacement-label">대체인력 진행</small>`
-                                    : ""
-                                }
-                            </span>
-
-                            <button
-                                class="delete-vacation-button"
-                                data-team="${escapeHTML(team)}">
-                                삭제
-                            </button>
-
-                        </div>
-                    `).join("")
-                    : `<p class="no-vacation">등록된 휴가 일정이 없습니다.</p>`
-                }
-
-            </div>
-
-        </div>
-    `;
-
-
-    // 휴가 등록 및 대체인력 진행 여부 저장
-    document.getElementById("add-vacation-button")
-        ?.addEventListener("click", async () => {
-
-            const select = document.getElementById("vacation-team-select");
-            const replacementCheckbox =
-                document.getElementById("replacement-checkbox");
-
-            const team = select.value;
-            const date = selectedVacationDate;
-            const isReplacement = replacementCheckbox.checked;
-
-            if (!team) {
-                alert("팀을 선택해주세요.");
-                return;
-            }
-
-            try {
-                await setVacationSafely(date, team, isReplacement);
-
-                renderVacationDetail();
-
-            } catch (error) {
-                console.error("휴가 등록 오류:", error);
-                alert("휴가 등록에 실패했습니다.");
-            }
-        });
-
-
-    // 휴가 삭제
-    container.querySelectorAll(".delete-vacation-button")
-        .forEach(button => {
-
-            button.addEventListener("click", async () => {
-
-                const team = button.dataset.team;
-                const date = selectedVacationDate;
-
-                if (!confirm(`${date} ${team} 휴가를 삭제할까요?`)) {
-                    return;
-                }
-
-                try {
-                    const deleted = await deleteVacationSafely(date, team);
-
-                    if (!deleted) {
-                        alert("휴가 정보가 변경되었습니다. 화면을 확인해주세요.");
-                    }
-
-                } catch (error) {
-                    console.error("휴가 삭제 오류:", error);
-                    alert("휴가 삭제에 실패했습니다.");
-                }
-            });
-        });
-}
-
-
-/* ==========================================
-   최초 실행
-========================================== */
-
-renderOrganization();
-renderCalendar();
-startFirebaseSync();
+initialize();
