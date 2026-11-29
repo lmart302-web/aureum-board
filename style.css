@@ -366,7 +366,7 @@ textarea::placeholder {
     background: white;
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 17px;
+    padding: 13px 15px;
     box-shadow: var(--shadow);
 }
 
@@ -378,7 +378,7 @@ textarea::placeholder {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 17px;
+    margin-bottom: 10px;
 }
 
 .budget-card-header h3 {
@@ -390,7 +390,7 @@ textarea::placeholder {
     display: flex;
     flex-direction: column;
     gap: 3px;
-    margin-bottom: 15px;
+    margin-bottom: 10px;
 }
 
 .budget-amount span {
