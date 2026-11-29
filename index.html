@@ -243,36 +243,40 @@
                     </div>
                 </div>
 
-                <!-- 지출 등록 -->
-                <div class="panel">
-                    <h3>지출 등록</h3>
+                
+<!-- 지출 등록 -->
+<div class="panel">
+    <h3>지출 등록</h3>
 
-                    <div class="form-group">
-                        <label for="expenseName">사용 내역</label>
-                        <input type="text" id="expenseName"
-                            placeholder="예: 점심 식사, 간식 구매">
-                    </div>
+    <div class="form-group">
+        <label for="expenseName">사용 내역</label>
+        <input type="text" id="expenseName"
+            placeholder="예: 점심 식사, 간식 구매">
+    </div>
 
-                    <div class="form-group">
-                        <label for="expenseAmount">금액</label>
-                        <input type="number" id="expenseAmount"
-                            placeholder="금액 입력" min="1"
-                            inputmode="numeric">
-                    </div>
+    <div style="display: flex; gap: 12px;">
+        <div class="form-group" style="flex: 1; min-width: 0;">
+            <label for="expenseAmount">금액</label>
+            <input type="number" id="expenseAmount"
+                placeholder="금액 입력" min="1"
+                inputmode="numeric">
+        </div>
 
-                    <div class="form-group">
-                        <label for="expenseOwner">지출 주체</label>
-                        <select id="expenseOwner">
-                            <option value="person1">이용인 1</option>
-                            <option value="person2">이용인 2</option>
-                            <option value="company">회사</option>
-                        </select>
-                    </div>
+        <div class="form-group" style="flex: 1; min-width: 0;">
+            <label for="expenseOwner">지출 주체</label>
+            <select id="expenseOwner">
+                <option value="person1">이용인 1</option>
+                <option value="person2">이용인 2</option>
+                <option value="company">회사</option>
+            </select>
+        </div>
+    </div>
 
-                    <button class="btn-primary" id="addExpenseBtn">
-                        지출 등록
-                    </button>
-                </div>
+    <button class="btn-primary" id="addExpenseBtn">
+        지출 등록
+    </button>
+</div>
+
 
                 <!-- 전체 사용 내역 -->
                 <div class="panel">
