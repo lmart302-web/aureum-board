@@ -256,55 +256,15 @@ async function saveSettings() {
 }
 
 function renderSettings() {
-    const displayName1 = getPersonDisplayName("person1");
-    const displayName2 = getPersonDisplayName("person2");
+     // 자립생활 설문 이용인 탭 이름
+const displayName1 = getPersonDisplayName("person1");
+const displayName2 = getPersonDisplayName("person2");
 
-    // 현재 체험 이름
-    if ($("headerPerson1")) $("headerPerson1").textContent = displayName1;
-    if ($("headerPerson2")) $("headerPerson2").textContent = displayName2;
+const surveyTab1 = document.querySelector('#surveyPersonTabs [data-person="person1"]');
+const surveyTab2 = document.querySelector('#surveyPersonTabs [data-person="person2"]');
 
-    // 예산 카드 이름
-    if ($("budgetPerson1Name")) $("budgetPerson1Name").textContent = displayName1;
-    if ($("budgetPerson2Name")) $("budgetPerson2Name").textContent = displayName2;
-
-    // 체험 설정의 예산 항목
-    if ($("person1BudgetLabel")) $("person1BudgetLabel").textContent = displayName1;
-    if ($("person2BudgetLabel")) $("person2BudgetLabel").textContent = displayName2;
-
-    // 지출 등록 선택 메뉴
-    const expenseOwner1 = document.querySelector('#expenseOwner option[value="person1"]');
-    const expenseOwner2 = document.querySelector('#expenseOwner option[value="person2"]');
-
-    if (expenseOwner1) expenseOwner1.textContent = displayName1;
-    if (expenseOwner2) expenseOwner2.textContent = displayName2;
-
-    // 지출 내역 필터
-    const expenseFilter1 = document.querySelector('#expenseFilter option[value="person1"]');
-    const expenseFilter2 = document.querySelector('#expenseFilter option[value="person2"]');
-
-    if (expenseFilter1) expenseFilter1.textContent = displayName1;
-    if (expenseFilter2) expenseFilter2.textContent = displayName2;
-
-    // 이용인 메모 탭
-    const memoTab1 = document.querySelector('#memoPersonTabs [data-person="person1"]');
-    const memoTab2 = document.querySelector('#memoPersonTabs [data-person="person2"]');
-
-    if (memoTab1) memoTab1.textContent = displayName1;
-    if (memoTab2) memoTab2.textContent = displayName2;
-
-    // 자립생활 설문 참여 대상
-    const surveyTarget1 = document.querySelector('#surveyTarget option[value="person1"]');
-    const surveyTarget2 = document.querySelector('#surveyTarget option[value="person2"]');
-
-    if (surveyTarget1) surveyTarget1.textContent = displayName1;
-    if (surveyTarget2) surveyTarget2.textContent = displayName2;
-
-    // 설문 결과 탭
-    const surveyTab1 = document.querySelector('#surveyResultTabs [data-person="person1"]');
-    const surveyTab2 = document.querySelector('#surveyResultTabs [data-person="person2"]');
-
-    if (surveyTab1) surveyTab1.textContent = displayName1;
-    if (surveyTab2) surveyTab2.textContent = displayName2;
+if (surveyTab1) surveyTab1.textContent = displayName1;
+if (surveyTab2) surveyTab2.textContent = displayName2;
 
     // 설정 입력란
     if ($("person1Name")) $("person1Name").value = settings.person1Name || "";
@@ -941,15 +901,21 @@ document.querySelectorAll(".rating-button").forEach((button) => {
     });
 });
 
-document.querySelectorAll("#surveyResultTabs .person-tab").forEach((button) => {
+// 설문 이용인 선택 탭
+document.querySelectorAll("#surveyPersonTabs .person-tab").forEach((button) => {
     button.addEventListener("click", () => {
+        // 설문 진행 중에는 대상 변경 방지
+        if (surveySessionId) return;
+
         selectedSurveyPerson = button.dataset.person;
 
-        document.querySelectorAll("#surveyResultTabs .person-tab").forEach((item) => {
-            item.classList.remove("active");
+        document.querySelectorAll("#surveyPersonTabs .person-tab").forEach((item) => {
+            item.classList.toggle(
+                "active",
+                item.dataset.person === selectedSurveyPerson
+            );
         });
 
-        button.classList.add("active");
         renderSurveyResults();
     });
 });
@@ -960,10 +926,8 @@ $("startSurveyBtn")?.addEventListener("click", async () => {
         return;
     }
 
-    selectedSurveyPerson = $("surveyTarget")?.value || "person1";
-
     try {
-        // 해당 이용인의 기존 응답 불러오기
+        // 선택한 이용인의 기존 응답 불러오기
         const responseQuery = query(
             collection(db, COLLECTIONS.surveyResponses),
             where("person", "==", selectedSurveyPerson)
@@ -981,7 +945,7 @@ $("startSurveyBtn")?.addEventListener("click", async () => {
         );
 
         if (firstUnansweredIndex === -1) {
-            showMessage("이용인의 설문이 모두 완료되었습니다.\n저장된 결과에서 답변을 수정할 수 있습니다.");
+            showMessage("선택한 이용인의 설문이 모두 완료되었습니다.\n저장된 결과에서 답변을 수정할 수 있습니다.");
             return;
         }
 
@@ -989,11 +953,9 @@ $("startSurveyBtn")?.addEventListener("click", async () => {
         surveyIndex = firstUnansweredIndex;
         surveyPendingRating = null;
 
-        document.querySelectorAll("#surveyResultTabs .person-tab").forEach((button) => {
-            button.classList.toggle(
-                "active",
-                button.dataset.person === selectedSurveyPerson
-            );
+        // 설문 진행 중 이용인 탭 잠금
+        document.querySelectorAll("#surveyPersonTabs .person-tab").forEach((button) => {
+            button.disabled = true;
         });
 
         renderSurveyResults();
@@ -1011,7 +973,7 @@ $("startSurveyBtn")?.addEventListener("click", async () => {
         console.error(error);
         showMessage("기존 설문 응답을 불러오지 못했습니다.");
     }
-});
+});;
 
 // 설문 나가기 버튼 자동 생성
 function createSurveyExitButton() {
@@ -1046,6 +1008,10 @@ function createSurveyExitButton() {
 
         surveyPendingRating = null;
         surveySessionId = null;
+
+        document.querySelectorAll("#surveyPersonTabs .person-tab").forEach((button) => {
+    button.disabled = false;
+});
 
         document.querySelectorAll(".rating-button").forEach((item) => {
             item.classList.remove("selected");
@@ -1089,6 +1055,10 @@ function showSurveyQuestion() {
 
         surveyPendingRating = null;
         surveySessionId = null;
+
+        document.querySelectorAll("#surveyPersonTabs .person-tab").forEach((button) => {
+    button.disabled = false;
+});
 
         document.querySelectorAll(".rating-button").forEach((button) => {
             button.classList.remove("selected");
@@ -1396,9 +1366,17 @@ async function finishExperience() {
 
         // 자립생활 설문 응답 상태 초기화
         surveyIndex = 0;
-        surveyPendingRating = null;
-        surveySessionId = null;
-        selectedSurveyPerson = $("surveyTarget")?.value || "person1";
+surveyPendingRating = null;
+surveySessionId = null;
+selectedSurveyPerson = "person1";
+
+document.querySelectorAll("#surveyPersonTabs .person-tab").forEach((button) => {
+    button.classList.toggle(
+        "active",
+        button.dataset.person === selectedSurveyPerson
+    );
+    button.disabled = false;
+});
 
         $("startSurveyBtn")?.classList.remove("hidden");
         $("surveyPlayArea")?.classList.add("hidden");
