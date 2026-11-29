@@ -251,12 +251,12 @@ function renderSettings() {
     const person2Name = String(settings.person2Name || "").trim();
 
     const displayName1 =
-        !person1Name || person1Name === "이용인 A"
+        !person1Name || person1Name === "이용인 1"
             ? "이용인 1"
             : person1Name;
 
     const displayName2 =
-        !person2Name || person2Name === "이용인 B"
+        !person2Name || person2Name === "이용인 2"
             ? "이용인 2"
             : person2Name;
 
