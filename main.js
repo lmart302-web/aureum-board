@@ -11,7 +11,10 @@ import {
     deleteDoc,
     onSnapshot,
     getDocs,
-    writeBatch
+    writeBatch,
+    query,
+    where
+    
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 /* ==========================================
@@ -333,7 +336,7 @@ function renderSettings() {
 }
 
 $("editExperienceBtn")?.addEventListener("click", () => {
-    $("experienceSettings")?.classList.remove("hidden");
+    $("experienceSettings")?.classList.toggle("hidden");
 });
 
 $("closeSettingsBtn")?.addEventListener("click", () => {
@@ -835,7 +838,19 @@ $("shuffleQuestionBtn")?.addEventListener("click", () => {
    자립생활 설문 - 질문 관리
 ========================================== */
 
+// 설문 질문 관리 열기 / 닫기
+$("toggleSurveyManagementBtn")?.addEventListener("click", () => {
+    const content = $("surveyManagementContent");
+    const button = $("toggleSurveyManagementBtn");
 
+    if (!content || !button) return;
+
+    content.classList.toggle("hidden");
+
+    button.textContent = content.classList.contains("hidden")
+        ? "질문 관리 열기"
+        : "질문 관리 접기";
+});
 
 function renderSurveyQuestions() {
     const list = $("surveyQuestionList");
@@ -931,6 +946,15 @@ $("startSurveyBtn")?.addEventListener("click", () => {
     // 설문 시작 전에 선택한 이용인을 이번 설문 대상자로 고정합니다.
     selectedSurveyPerson = $("surveyTarget")?.value || "person1";
     surveySessionId = Date.now().toString();
+    // 설문 대상과 결과 탭 선택 상태 동기화
+document.querySelectorAll("#surveyResultTabs .person-tab").forEach((button) => {
+    button.classList.toggle(
+        "active",
+        button.dataset.person === selectedSurveyPerson
+    );
+});
+
+renderSurveyResults();
     surveyIndex = 0;
     surveyPendingRating = null;
 
@@ -978,6 +1002,7 @@ function showSurveyQuestion() {
     });
 }
 
+
 $("nextSurveyQuestionBtn")?.addEventListener("click", async () => {
     if (surveyPendingRating === null) {
         showMessage("응답 점수를 선택해 주세요.");
@@ -989,7 +1014,7 @@ $("nextSurveyQuestionBtn")?.addEventListener("click", async () => {
     if (!item) return;
 
     try {
-        await addDoc(collection(db, COLLECTIONS.surveyResponses), {
+        const responseData = {
             person: selectedSurveyPerson,
             sessionId: surveySessionId,
             questionId: item.id,
@@ -997,7 +1022,38 @@ $("nextSurveyQuestionBtn")?.addEventListener("click", async () => {
             questionNumber: surveyIndex + 1,
             rating: surveyPendingRating,
             ...nowData()
+        };
+
+        // 같은 이용인 + 같은 질문의 기존 응답 검색
+        const existingQuery = query(
+            collection(db, COLLECTIONS.surveyResponses),
+            where("person", "==", selectedSurveyPerson),
+            where("questionId", "==", item.id)
+        );
+
+        const existingSnapshot = await getDocs(existingQuery);
+
+        // 해당 질문의 고정 문서 ID
+        const responseId = `${selectedSurveyPerson}_${item.id}`;
+        const responseRef = doc(
+            db,
+            COLLECTIONS.surveyResponses,
+            responseId
+        );
+
+        const batch = writeBatch(db);
+
+        // 기존 중복 응답 삭제
+        existingSnapshot.docs.forEach((existingDoc) => {
+            if (existingDoc.id !== responseId) {
+                batch.delete(existingDoc.ref);
+            }
         });
+
+        // 기존 응답이 있으면 갱신, 없으면 새로 저장
+        batch.set(responseRef, responseData);
+
+        await batch.commit();
 
         surveyIndex++;
         surveyPendingRating = null;
@@ -1009,6 +1065,7 @@ $("nextSurveyQuestionBtn")?.addEventListener("click", async () => {
         showMessage("설문 응답 저장에 실패했습니다.");
     }
 });
+;
 
 $("addSurveyQuestionBtn")?.addEventListener("click", async () => {
     const input = $("surveyTitle");
@@ -1039,13 +1096,26 @@ $("addSurveyQuestionBtn")?.addEventListener("click", async () => {
    설문 결과
 ========================================== */
 
+
 function renderSurveyResults() {
     const container = $("surveyResults");
     if (!container) return;
 
-    const filtered = surveyResponses
+    // 이용인별로 질문마다 가장 최근 응답 하나만 표시
+    const latestResponses = new Map();
+
+    surveyResponses
         .filter((item) => item.person === selectedSurveyPerson)
-        .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+        .forEach((item) => {
+            const existing = latestResponses.get(item.questionId);
+
+            if (!existing || (item.createdAtMs || 0) > (existing.createdAtMs || 0)) {
+                latestResponses.set(item.questionId, item);
+            }
+        });
+
+    const filtered = [...latestResponses.values()]
+        .sort((a, b) => (a.questionNumber || 0) - (b.questionNumber || 0));
 
     if (!filtered.length) {
         container.innerHTML = '<div class="empty-state">저장된 설문 결과가 없습니다.</div>';
@@ -1072,6 +1142,7 @@ function renderSurveyResults() {
         </div>
     `).join("");
 }
+
 
 /* ==========================================
    체험 종료 및 데이터 초기화

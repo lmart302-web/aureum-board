@@ -23,27 +23,27 @@
             </div>
         </header>
 
-       <!-- 체험 정보 -->
-<section class="experience-header">
-    <div class="section-heading">
-        <h2>현재 체험</h2>
-        <button class="btn-text" id="editExperienceBtn">
-            체험 설정
-        </button>
-    </div>
+        <!-- 체험 정보 -->
+        <section class="experience-header">
+            <div class="section-heading">
+                <h2>현재 체험</h2>
+                <button class="btn-text" id="editExperienceBtn">
+                    체험 설정
+                </button>
+            </div>
 
-    <div class="experience-info">
-        <div class="person-info">
-            <span id="headerPerson1Label">이용인 1</span>
-            <strong id="headerPerson1">미등록</strong>
-        </div>
+            <div class="experience-info">
+                <div class="person-info">
+                    <span id="headerPerson1Label">이용인 1</span>
+                    <strong id="headerPerson1">미등록</strong>
+                </div>
 
-        <div class="person-info">
-            <span id="headerPerson2Label">이용인 2</span>
-            <strong id="headerPerson2">미등록</strong>
-        </div>
-    </div>
-</section>
+                <div class="person-info">
+                    <span id="headerPerson2Label">이용인 2</span>
+                    <strong id="headerPerson2">미등록</strong>
+                </div>
+            </div>
+        </section>
 
         <!-- 체험 설정 -->
         <section class="panel hidden" id="experienceSettings">
@@ -51,7 +51,6 @@
                 <h2>체험 설정</h2>
                 <button class="btn-text" id="closeSettingsBtn">닫기</button>
             </div>
-
 
             <div class="form-group">
                 <label for="experienceStart">체험 시작일</label>
@@ -64,34 +63,29 @@
                     placeholder="이용인 이름 입력">
             </div>
 
-            
-
             <div class="form-group">
                 <label for="person2Name">두 번째 이용인</label>
                 <input type="text" id="person2Name"
                     placeholder="이용인 이름 입력">
             </div>
 
-
             <div class="form-group">
-    <label>예산 설정</label>
-    <div class="experience-budget-grid">
-        <div>
-            <label for="person1Budget" id="person1BudgetLabel">이용인 1</label>
-            <input type="number" id="person1Budget" placeholder="금액" min="0">
-        </div>
-        <div>
-            <label for="person2Budget" id="person2BudgetLabel">이용인 2</label>
-            <input type="number" id="person2Budget" placeholder="금액" min="0">
-        </div>
-        <div>
-            <label for="companyBudget">회사</label>
-            <input type="number" id="companyBudget" placeholder="금액" min="0">
-        </div>
-    </div>
-</div>
-
-            
+                <label>예산 설정</label>
+                <div class="experience-budget-grid">
+                    <div>
+                        <label for="person1Budget" id="person1BudgetLabel">이용인 1</label>
+                        <input type="number" id="person1Budget" placeholder="금액" min="0">
+                    </div>
+                    <div>
+                        <label for="person2Budget" id="person2BudgetLabel">이용인 2</label>
+                        <input type="number" id="person2Budget" placeholder="금액" min="0">
+                    </div>
+                    <div>
+                        <label for="companyBudget">회사</label>
+                        <input type="number" id="companyBudget" placeholder="금액" min="0">
+                    </div>
+                </div>
+            </div>
 
             <button class="btn-primary" id="saveExperienceBtn">
                 체험 정보 저장
@@ -133,77 +127,73 @@
                     </div>
                 </div>
 
-                
-
                 <!-- 개별 예산 -->
+                <div class="budget-cards">
 
+                    <article class="budget-card">
+                        <div class="budget-card-header">
+                            <h3 id="budgetPerson1Name">이용인 1</h3>
+                        </div>
 
-<div class="budget-cards">
+                        <div class="budget-amount">
+                            <span>남은 금액</span>
+                            <strong id="person1Balance">0원</strong>
+                        </div>
 
-    <article class="budget-card">
-        <div class="budget-card-header">
-            <h3 id="budgetPerson1Name">이용인 1</h3>
-        </div>
+                        <div class="budget-details">
+                            <span>
+                                초기예산 <b id="person1Initial">0원</b>
+                                -
+                                사용금액 <b id="person1Spent">0원</b>
+                                =
+                                남은금액 <b id="person1BalanceDetail">0원</b>
+                            </span>
+                        </div>
+                    </article>
 
-        <div class="budget-amount">
-            <span>남은 금액</span>
-            <strong id="person1Balance">0원</strong>
-        </div>
+                    <article class="budget-card">
+                        <div class="budget-card-header">
+                            <h3 id="budgetPerson2Name">이용인 2</h3>
+                        </div>
 
-        <div class="budget-details">
-            <span>
-                초기예산 <b id="person1Initial">0원</b>
-                -
-                사용금액 <b id="person1Spent">0원</b>
-                =
-                남은금액 <b id="person1BalanceDetail">0원</b>
-            </span>
-        </div>
-    </article>
+                        <div class="budget-amount">
+                            <span>남은 금액</span>
+                            <strong id="person2Balance">0원</strong>
+                        </div>
 
-    <article class="budget-card">
-        <div class="budget-card-header">
-            <h3 id="budgetPerson2Name">이용인 2</h3>
-        </div>
+                        <div class="budget-details">
+                            <span>
+                                초기예산 <b id="person2Initial">0원</b>
+                                -
+                                사용금액 <b id="person2Spent">0원</b>
+                                =
+                                남은금액 <b id="person2BalanceDetail">0원</b>
+                            </span>
+                        </div>
+                    </article>
 
-        <div class="budget-amount">
-            <span>남은 금액</span>
-            <strong id="person2Balance">0원</strong>
-        </div>
+                    <article class="budget-card company-card">
+                        <div class="budget-card-header">
+                            <h3>회사 예산</h3>
+                        </div>
 
-        <div class="budget-details">
-            <span>
-                초기예산 <b id="person2Initial">0원</b>
-                -
-                사용금액 <b id="person2Spent">0원</b>
-                =
-                남은금액 <b id="person2BalanceDetail">0원</b>
-            </span>
-        </div>
-    </article>
+                        <div class="budget-amount">
+                            <span>남은 금액</span>
+                            <strong id="companyBalance">0원</strong>
+                        </div>
 
-    <article class="budget-card company-card">
-        <div class="budget-card-header">
-            <h3>회사 예산</h3>
-        </div>
+                        <div class="budget-details">
+                            <span>
+                                초기예산 <b id="companyInitial">0원</b>
+                                -
+                                사용금액 <b id="companySpent">0원</b>
+                                =
+                                남은금액 <b id="companyBalanceDetail">0원</b>
+                            </span>
+                        </div>
+                    </article>
 
-        <div class="budget-amount">
-            <span>남은 금액</span>
-            <strong id="companyBalance">0원</strong>
-        </div>
-
-        <div class="budget-details">
-            <span>
-                초기예산 <b id="companyInitial">0원</b>
-                -
-                사용금액 <b id="companySpent">0원</b>
-                =
-                남은금액 <b id="companyBalanceDetail">0원</b>
-            </span>
-        </div>
-    </article>
-
-</div>
+                </div>
 
                 <!-- 예산 설정 입력 -->
                 <div class="panel hidden" id="budgetEditPanel">
@@ -267,7 +257,6 @@
                             내역 보기
                         </button>
                     </div>
-
 
                     <div class="hidden" id="expenseHistoryArea">
 
@@ -405,172 +394,184 @@
                 </div>
 
                 <!-- 질문 진행 화면 -->
-         
-<div class="panel hidden" id="questionPlayArea">
+                <div class="panel hidden" id="questionPlayArea">
 
-    <div class="section-heading">
-        <h3>질문 진행</h3>
-        <button class="btn-text" id="closeQuestionPlayBtn">
-            닫기
-        </button>
-    </div>
+                    <div class="section-heading">
+                        <h3>질문 진행</h3>
+                        <button class="btn-text" id="closeQuestionPlayBtn">
+                            닫기
+                        </button>
+                    </div>
 
-    <div class="question-progress" id="questionProgress">
-        질문
-    </div>
+                    <div class="question-progress" id="questionProgress">
+                        질문
+                    </div>
 
-    <h2 class="question-display" id="activeQuestionTitle">
-        질문 내용
-    </h2>
+                    <h2 class="question-display" id="activeQuestionTitle">
+                        질문 내용
+                    </h2>
 
-    <div id="activeQuestionOptions" class="answer-options">
-    </div>
+                    <div id="activeQuestionOptions" class="answer-options">
+                    </div>
 
-    <div class="question-result hidden" id="questionResult">
-    </div>
+                    <div class="question-result hidden" id="questionResult">
+                    </div>
 
-    <div class="button-row">
-        <button class="btn-secondary" id="shuffleQuestionBtn">
-            선택지 섞어 다시 질문
-        </button>
-        <button class="btn-primary" id="confirmQuestionBtn">
-            선택 결과 확인
-        </button>
-    </div>
+                    <div class="button-row">
+                        <button class="btn-secondary" id="shuffleQuestionBtn">
+                            선택지 섞어 다시 질문
+                        </button>
+                        <button class="btn-primary" id="confirmQuestionBtn">
+                            선택 결과 확인
+                        </button>
+                    </div>
 
-</div>
+                </div>
 
             </section>
 
             <!-- 4. 자립생활 설문조사 -->
-            <section class="view" id="surveyView">
+            
+<!-- 4. 자립생활 설문조사 -->
+<section class="view" id="surveyView">
 
-                <div class="section-heading">
-                    <div>
-                        <h2>자립생활 설문조사</h2>
-                        <p>이용인의 선호도와 만족도를 확인합니다.</p>
-                    </div>
+    <div class="section-heading">
+        <div>
+            <h2>자립생활 설문조사</h2>
+            <p>이용인의 선호도와 만족도를 확인합니다.</p>
+        </div>
+    </div>
+
+    <!-- 설문 참여 -->
+    <div class="panel">
+        <h3>설문 참여</h3>
+
+        <div class="form-group">
+            <label for="surveyTarget">이용인 선택</label>
+            <select id="surveyTarget">
+                <option value="person1">이용인 1</option>
+                <option value="person2">이용인 2</option>
+            </select>
+        </div>
+
+        <div class="survey-progress" id="surveyProgress">
+            설문을 시작해 주세요.
+        </div>
+
+        <div id="surveyPlayArea" class="hidden">
+
+            <h2 class="survey-question"
+                id="activeSurveyQuestion">
+                설문 질문
+            </h2>
+
+            <div class="rating-options">
+
+                <button class="rating-button" data-rating="1">
+                    <span>😞</span>
+                    <small>1점</small>
+                </button>
+
+                <button class="rating-button" data-rating="2">
+                    <span>🙁</span>
+                    <small>2점</small>
+                </button>
+
+                <button class="rating-button" data-rating="3">
+                    <span>😐</span>
+                    <small>3점</small>
+                </button>
+
+                <button class="rating-button" data-rating="4">
+                    <span>🙂</span>
+                    <small>4점</small>
+                </button>
+
+                <button class="rating-button" data-rating="5">
+                    <span>😄</span>
+                    <small>5점</small>
+                </button>
+
+            </div>
+
+            <button class="btn-primary"
+                id="nextSurveyQuestionBtn">
+                다음 질문
+            </button>
+
+        </div>
+
+        <button class="btn-primary" id="startSurveyBtn">
+            설문 시작
+        </button>
+
+    </div>
+
+    <!-- 설문 질문 관리 -->
+    <div class="panel">
+        <div class="section-heading">
+            <h3>설문 질문 관리</h3>
+            <button class="btn-secondary" id="toggleSurveyManagementBtn">
+                질문 관리 열기
+            </button>
+        </div>
+
+        <div class="hidden" id="surveyManagementContent">
+
+            <!-- 설문 질문 등록 -->
+            <div class="form-group">
+                <label for="surveyTitle">질문 내용</label>
+                <input type="text" id="surveyTitle"
+                    placeholder="1번 설문을 등록하세요.">
+            </div>
+
+            <button class="btn-primary" id="addSurveyQuestionBtn">
+                질문 등록
+            </button>
+
+            <!-- 등록된 설문 질문 -->
+            <div class="section-heading">
+                <h3>등록된 설문 질문</h3>
+            </div>
+
+            <div id="surveyQuestionList" class="record-list">
+                <div class="empty-state">
+                    등록된 설문 질문이 없습니다.
                 </div>
+            </div>
 
-                <!-- 설문 관리 -->
-                <div class="panel">
-                    <h3>설문 질문 등록</h3>
+        </div>
+    </div>
 
-                    <div class="form-group">
-                        <label for="surveyTitle">질문 내용</label>
-                        <input type="text" id="surveyTitle"
-                            placeholder="1번 설문을 등록하세요.">
-                    </div>
+    <!-- 설문 결과 -->
+    <div class="panel">
+        <div class="section-heading">
+            <div>
+                <h3>설문 결과</h3>
+                <p>이용인별 과거 응답을 확인합니다.</p>
+            </div>
+        </div>
 
-                    <button class="btn-primary" id="addSurveyQuestionBtn">
-                        질문 등록
-                    </button>
-                </div>
+        <div class="person-tabs" id="surveyResultTabs">
+            <button class="person-tab active"
+                data-person="person1">
+                이용인 1
+            </button>
+            <button class="person-tab"
+                data-person="person2">
+                이용인 2
+            </button>
+        </div>
 
-                <!-- 설문 대상 -->
-                <div class="panel">
-                    <h3>설문 참여</h3>
+        <div id="surveyResults" class="record-list">
+            <div class="empty-state">
+                설문 결과가 없습니다.
+            </div>
+        </div>
+    </div>
 
-                    <div class="form-group">
-                        <label for="surveyTarget">이용인 선택</label>
-                        <select id="surveyTarget">
-                            <option value="person1">이용인 1</option>
-                            <option value="person2">이용인 2</option>
-                        </select>
-                    </div>
+</section>
 
-                    <div class="survey-progress" id="surveyProgress">
-                        설문을 시작해 주세요.
-                    </div>
-
-                    <div id="surveyPlayArea" class="hidden">
-
-                        <h2 class="survey-question"
-                            id="activeSurveyQuestion">
-                            설문 질문
-                        </h2>
-
-                        <div class="rating-options">
-
-                            <button class="rating-button" data-rating="1">
-                                <span>😞</span>
-                                <small>1점</small>
-                            </button>
-
-                            <button class="rating-button" data-rating="2">
-                                <span>🙁</span>
-                                <small>2점</small>
-                            </button>
-
-                            <button class="rating-button" data-rating="3">
-                                <span>😐</span>
-                                <small>3점</small>
-                            </button>
-
-                            <button class="rating-button" data-rating="4">
-                                <span>🙂</span>
-                                <small>4점</small>
-                            </button>
-
-                            <button class="rating-button" data-rating="5">
-                                <span>😄</span>
-                                <small>5점</small>
-                            </button>
-
-                        </div>
-
-                        <button class="btn-primary"
-                            id="nextSurveyQuestionBtn">
-                            다음 질문
-                        </button>
-
-                    </div>
-
-                    <button class="btn-primary" id="startSurveyBtn">
-                        설문 시작
-                    </button>
-
-                </div>
-
-                <!-- 설문 질문 목록 -->
-                <div class="section-heading">
-                    <h3>등록된 설문 질문</h3>
-                </div>
-
-                <div id="surveyQuestionList" class="record-list">
-                    <div class="empty-state">
-                        등록된 설문 질문이 없습니다.
-                    </div>
-                </div>
-
-                <!-- 설문 결과 -->
-                <div class="panel">
-                    <div class="section-heading">
-                        <div>
-                            <h3>설문 결과</h3>
-                            <p>이용인별 과거 응답을 확인합니다.</p>
-                        </div>
-                    </div>
-
-                    <div class="person-tabs" id="surveyResultTabs">
-                        <button class="person-tab active"
-                            data-person="person1">
-                            이용인 1
-                        </button>
-                        <button class="person-tab"
-                            data-person="person2">
-                            이용인 2
-                        </button>
-                    </div>
-
-                    <div id="surveyResults" class="record-list">
-                        <div class="empty-state">
-                            설문 결과가 없습니다.
-                        </div>
-                    </div>
-                </div>
-
-            </section>
 
         </main>
 
