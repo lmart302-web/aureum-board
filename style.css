@@ -660,16 +660,19 @@ textarea::placeholder {
 ========================================== */
 
 .survey-progress {
-    color: var(--sub-text);
-    font-size: 12px;
-    margin: 12px 0;
+    color: var(--green-dark);
+    font-size: 20px;
+    font-weight: 800;
+    text-align: right;
+    margin: 12px 0 5px;
 }
 
 .survey-question {
-    text-align: center;
+    text-align: left;
     font-size: 21px;
+    font-weight: 700;
     line-height: 1.6;
-    padding: 20px 0;
+    padding: 15px 0 22px;
 }
 
 .rating-options {

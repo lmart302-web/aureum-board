@@ -1,4 +1,3 @@
-
 import { db } from "./firebase.js";
 
 import {
@@ -14,7 +13,6 @@ import {
     writeBatch,
     query,
     where
-    
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 /* ==========================================
@@ -36,7 +34,7 @@ const $ = (id) => document.getElementById(id);
 
 let settings = {
     person1Name: "이용인 1",
-person2Name: "이용인 2",
+    person2Name: "이용인 2",
     startDate: "",
     budgets: {
         person1: 0,
@@ -118,6 +116,16 @@ function setConnectionStatus(message, connected = true) {
     element.style.color = connected ? "#496d55" : "#c75c5c";
 }
 
+function getPersonDisplayName(person) {
+    const name = String(settings[person + "Name"] || "").trim();
+
+    if (!name || name === "이용인 1" || name === "이용인 2") {
+        return person === "person1" ? "이용인 1" : "이용인 2";
+    }
+
+    return name;
+}
+
 /* ==========================================
    화면 이동
 ========================================== */
@@ -145,7 +153,6 @@ document.querySelectorAll(".nav-item").forEach((button) => {
 /* ==========================================
    Firebase 실시간 연결
 ========================================== */
-
 
 function startRealtimeListeners() {
     onSnapshot(doc(db, COLLECTIONS.settings, "current"), (snapshot) => {
@@ -233,7 +240,6 @@ function startRealtimeListeners() {
     setConnectionStatus("실시간 연결 중");
 }
 
-
 /* ==========================================
    체험 설정
 ========================================== */
@@ -250,24 +256,13 @@ async function saveSettings() {
 }
 
 function renderSettings() {
-    const person1Name = String(settings.person1Name || "").trim();
-    const person2Name = String(settings.person2Name || "").trim();
-
-    const displayName1 =
-        !person1Name || person1Name === "이용인 1"
-            ? "이용인 1"
-            : person1Name;
-
-    const displayName2 =
-        !person2Name || person2Name === "이용인 2"
-            ? "이용인 2"
-            : person2Name;
+    const displayName1 = getPersonDisplayName("person1");
+    const displayName2 = getPersonDisplayName("person2");
 
     // 현재 체험 이름
     if ($("headerPerson1")) $("headerPerson1").textContent = displayName1;
     if ($("headerPerson2")) $("headerPerson2").textContent = displayName2;
 
-   
     // 예산 카드 이름
     if ($("budgetPerson1Name")) $("budgetPerson1Name").textContent = displayName1;
     if ($("budgetPerson2Name")) $("budgetPerson2Name").textContent = displayName2;
@@ -333,6 +328,11 @@ function renderSettings() {
 
     // 등록된 지출 내역에도 변경된 이름 반영
     renderExpenses();
+
+    // 진행 중인 설문 대상 이름도 최신 설정 이름으로 반영
+    if (surveySessionId && $("surveyCurrentPerson")) {
+        $("surveyCurrentPerson").textContent = `현재 설문 대상: ${getPersonDisplayName(selectedSurveyPerson)}`;
+    }
 }
 
 $("editExperienceBtn")?.addEventListener("click", () => {
@@ -354,7 +354,7 @@ $("saveExperienceBtn")?.addEventListener("click", async () => {
     }
 
     settings.person1Name = $("person1Name")?.value.trim() || "이용인 1";
-settings.person2Name = $("person2Name")?.value.trim() || "이용인 2";
+    settings.person2Name = $("person2Name")?.value.trim() || "이용인 2";
     settings.startDate = $("experienceStart")?.value || "";
 
     settings.budgets = {
@@ -368,7 +368,7 @@ settings.person2Name = $("person2Name")?.value.trim() || "이용인 2";
     renderBudget();
 
     $("experienceSettings")?.classList.add("hidden");
-});;
+});
 
 /* ==========================================
    예산 관리
@@ -399,7 +399,6 @@ function renderBudget() {
         if (detailBalanceElement) detailBalanceElement.textContent = formatMoney(balance);
     });
 }
-
 
 /* ==========================================
    지출 등록 / 수정 / 삭제
@@ -735,7 +734,6 @@ function renderQuestionList() {
    질문하기 - 응답 진행
 ========================================== */
 
-
 function openQuestion(question) {
     activeQuestion = question;
     firstQuestionAnswer = null;
@@ -748,7 +746,6 @@ function openQuestion(question) {
 
     showQuestionOptions(question.options, 1);
 }
-
 
 function showQuestionOptions(options, round) {
     selectedQuestionAnswer = null;
@@ -784,7 +781,6 @@ $("closeQuestionPlayBtn")?.addEventListener("click", () => {
     $("questionPlayArea")?.classList.add("hidden");
 });
 
-
 $("confirmQuestionBtn")?.addEventListener("click", () => {
     if (!activeQuestion || !selectedQuestionAnswer) {
         showMessage("선택지를 먼저 눌러 주세요.");
@@ -819,7 +815,6 @@ $("confirmQuestionBtn")?.addEventListener("click", () => {
 
     showMessage("두 번의 선택을 확인했습니다.");
 });
-;
 
 $("shuffleQuestionBtn")?.addEventListener("click", () => {
     if (!firstQuestionAnswer || !activeQuestion) return;
@@ -838,20 +833,6 @@ $("shuffleQuestionBtn")?.addEventListener("click", () => {
    자립생활 설문 - 질문 관리
 ========================================== */
 
-// 설문 질문 관리 열기 / 닫기
-$("toggleSurveyManagementBtn")?.addEventListener("click", () => {
-    const content = $("surveyManagementContent");
-    const button = $("toggleSurveyManagementBtn");
-
-    if (!content || !button) return;
-
-    content.classList.toggle("hidden");
-
-    button.textContent = content.classList.contains("hidden")
-        ? "질문 관리 열기"
-        : "질문 관리 접기";
-});
-
 function renderSurveyQuestions() {
     const list = $("surveyQuestionList");
     if (!list) return;
@@ -859,8 +840,8 @@ function renderSurveyQuestions() {
     const input = $("surveyTitle");
 
     if (input) {
-        input.placeholder = `${surveyQuestions.length + 1}번 설문을 등록하세요.`;
-    }
+    input.placeholder = `${surveyQuestions.length + 1}번 질문을 등록하세요.`;
+}
 
     if (!surveyQuestions.length) {
         list.innerHTML = '<div class="empty-state">등록된 설문 질문이 없습니다.</div>';
@@ -869,9 +850,7 @@ function renderSurveyQuestions() {
 
     list.innerHTML = surveyQuestions.map((item, index) => `
         <div class="saved-question-item">
-            <strong>${index + 1}번 설문</strong>
-            <div>${escapeHTML(item.question)}</div>
-
+            <strong>${index + 1}. ${escapeHTML(item.question)}</strong>
             <div class="item-actions">
                 <button type="button" data-edit-survey="${item.id}">수정</button>
                 <button type="button" data-delete-survey="${item.id}">삭제</button>
@@ -908,6 +887,44 @@ function renderSurveyQuestions() {
     });
 }
 
+// 설문 질문 관리 펼치기 / 접기
+$("toggleSurveyManagementBtn")?.addEventListener("click", () => {
+    const area = $("surveyManagementArea");
+    const button = $("toggleSurveyManagementBtn");
+
+    if (!area || !button) return;
+
+    area.classList.toggle("hidden");
+
+    button.textContent = area.classList.contains("hidden")
+        ? "+"
+        : "-";
+});
+
+$("addSurveyQuestionBtn")?.addEventListener("click", async () => {
+    const input = $("surveyTitle");
+    const question = input?.value.trim();
+
+    if (!question) {
+        showMessage("설문 질문을 입력해 주세요.");
+        return;
+    }
+
+    try {
+        await addDoc(collection(db, COLLECTIONS.surveyQuestions), {
+            question,
+            ...nowData()
+        });
+
+        input.value = "";
+        input.focus();
+
+    } catch (error) {
+        console.error(error);
+        showMessage("설문 질문 저장에 실패했습니다.");
+    }
+});
+
 /* ==========================================
    자립생활 설문 - 응답 진행
 ========================================== */
@@ -937,46 +954,145 @@ document.querySelectorAll("#surveyResultTabs .person-tab").forEach((button) => {
     });
 });
 
-$("startSurveyBtn")?.addEventListener("click", () => {
+$("startSurveyBtn")?.addEventListener("click", async () => {
     if (!surveyQuestions.length) {
-        showMessage("먼저 설문 질문을 등록해 주세요.");
+        showMessage("체험 설정에서 설문 질문을 먼저 등록해 주세요.");
         return;
     }
 
-    // 설문 시작 전에 선택한 이용인을 이번 설문 대상자로 고정합니다.
     selectedSurveyPerson = $("surveyTarget")?.value || "person1";
-    surveySessionId = Date.now().toString();
-    // 설문 대상과 결과 탭 선택 상태 동기화
-document.querySelectorAll("#surveyResultTabs .person-tab").forEach((button) => {
-    button.classList.toggle(
-        "active",
-        button.dataset.person === selectedSurveyPerson
-    );
+
+    try {
+        // 해당 이용인의 기존 응답 불러오기
+        const responseQuery = query(
+            collection(db, COLLECTIONS.surveyResponses),
+            where("person", "==", selectedSurveyPerson)
+        );
+
+        const responseSnapshot = await getDocs(responseQuery);
+
+        const answeredQuestionIds = new Set(
+            responseSnapshot.docs.map((item) => item.data().questionId)
+        );
+
+        // 첫 번째 미응답 질문 찾기
+        const firstUnansweredIndex = surveyQuestions.findIndex(
+            (item) => !answeredQuestionIds.has(item.id)
+        );
+
+        if (firstUnansweredIndex === -1) {
+            showMessage("이용인의 설문이 모두 완료되었습니다.\n저장된 결과에서 답변을 수정할 수 있습니다.");
+            return;
+        }
+
+        surveySessionId = Date.now().toString();
+        surveyIndex = firstUnansweredIndex;
+        surveyPendingRating = null;
+
+        document.querySelectorAll("#surveyResultTabs .person-tab").forEach((button) => {
+            button.classList.toggle(
+                "active",
+                button.dataset.person === selectedSurveyPerson
+            );
+        });
+
+        renderSurveyResults();
+
+        $("surveySetupArea")?.classList.add("hidden");
+        $("surveyPlayArea")?.classList.remove("hidden");
+        $("startSurveyBtn")?.classList.add("hidden");
+
+        $("surveyCurrentPerson").textContent =
+            `현재 설문 대상: ${getPersonDisplayName(selectedSurveyPerson)}`;
+
+        showSurveyQuestion();
+
+    } catch (error) {
+        console.error(error);
+        showMessage("기존 설문 응답을 불러오지 못했습니다.");
+    }
 });
 
-renderSurveyResults();
-    surveyIndex = 0;
-    surveyPendingRating = null;
+// 설문 나가기 버튼 자동 생성
+function createSurveyExitButton() {
+    const area = $("surveyPlayArea");
 
-    $("surveyTarget")?.classList.add("hidden");
-    $("surveyPlayArea")?.classList.remove("hidden");
-    $("startSurveyBtn")?.classList.add("hidden");
+    if (!area || $("exitSurveyBtn")) return;
 
-    showSurveyQuestion();
-});
+    const button = document.createElement("button");
+
+    button.id = "exitSurveyBtn";
+    button.type = "button";
+    button.textContent = "설문 나가기";
+
+    button.style.cssText = `
+        width:100%;
+        margin-top:15px;
+        padding:12px;
+        border:1px solid #ccc;
+        border-radius:10px;
+        background:#fff;
+        color:#555;
+        font-weight:700;
+        cursor:pointer;
+    `;
+
+    area.appendChild(button);
+
+    button.addEventListener("click", () => {
+        if (!confirm("설문을 중단하고 나가시겠습니까?\n\n지금까지 저장한 답변은 유지됩니다.")) {
+            return;
+        }
+
+        surveyPendingRating = null;
+        surveySessionId = null;
+
+        document.querySelectorAll(".rating-button").forEach((item) => {
+            item.classList.remove("selected");
+        });
+
+        $("surveyPlayArea")?.classList.add("hidden");
+        $("surveySetupArea")?.classList.remove("hidden");
+        $("startSurveyBtn")?.classList.remove("hidden");
+
+        if ($("activeSurveyQuestion")) {
+            $("activeSurveyQuestion").textContent = "";
+        }
+
+        if ($("surveyCurrentPerson")) {
+            $("surveyCurrentPerson").textContent = "";
+        }
+
+        showMessage("설문을 중단했습니다.\n다시 시작하면 이어서 진행합니다.");
+    });
+}
 
 function showSurveyQuestion() {
     if (surveyIndex >= surveyQuestions.length) {
         $("surveyPlayArea")?.classList.add("hidden");
-        $("surveyTarget")?.classList.remove("hidden");
+        $("surveySetupArea")?.classList.remove("hidden");
         $("startSurveyBtn")?.classList.remove("hidden");
 
-        $("surveyProgress").textContent = "";
-        $("activeSurveyQuestion").textContent = "";
+        if ($("surveyProgress")) {
+            $("surveyProgress").textContent = "1/" + surveyQuestions.length;
+        }
+
+        if ($("activeSurveyQuestion")) {
+            $("activeSurveyQuestion").textContent = "";
+        }
+
+        if ($("surveyCurrentPerson")) {
+            $("surveyCurrentPerson").textContent = "";
+        }
+
         $("nextSurveyQuestionBtn").textContent = "다음 질문";
 
         surveyPendingRating = null;
         surveySessionId = null;
+
+        document.querySelectorAll(".rating-button").forEach((button) => {
+            button.classList.remove("selected");
+        });
 
         showMessage("설문 응답이 모두 저장되었습니다.");
         return;
@@ -985,10 +1101,10 @@ function showSurveyQuestion() {
     const item = surveyQuestions[surveyIndex];
 
     $("activeSurveyQuestion").textContent =
-        `${surveyIndex + 1}번 설문. ${item.question}`;
+        `${surveyIndex + 1}. ${item.question}`;
 
     $("surveyProgress").textContent =
-        `${surveyIndex + 1}번 설문 / 전체 ${surveyQuestions.length}개`;
+        `${surveyIndex + 1}/${surveyQuestions.length}`;
 
     $("nextSurveyQuestionBtn").textContent =
         surveyIndex === surveyQuestions.length - 1
@@ -1001,7 +1117,6 @@ function showSurveyQuestion() {
         button.classList.remove("selected");
     });
 }
-
 
 $("nextSurveyQuestionBtn")?.addEventListener("click", async () => {
     if (surveyPendingRating === null) {
@@ -1065,37 +1180,10 @@ $("nextSurveyQuestionBtn")?.addEventListener("click", async () => {
         showMessage("설문 응답 저장에 실패했습니다.");
     }
 });
-;
-
-$("addSurveyQuestionBtn")?.addEventListener("click", async () => {
-    const input = $("surveyTitle");
-    const question = input?.value.trim();
-
-    if (!question) {
-        showMessage("설문 질문을 입력해 주세요.");
-        return;
-    }
-
-    try {
-        await addDoc(collection(db, COLLECTIONS.surveyQuestions), {
-            question,
-            ...nowData()
-        });
-
-        input.value = "";
-        input.placeholder = `${surveyQuestions.length + 1}번 설문을 등록하세요.`;
-
-    } catch (error) {
-        console.error(error);
-        showMessage("설문 질문 저장에 실패했습니다.");
-    }
-});
-;
 
 /* ==========================================
    설문 결과
 ========================================== */
-
 
 function renderSurveyResults() {
     const container = $("surveyResults");
@@ -1132,17 +1220,65 @@ function renderSurveyResults() {
 
     container.innerHTML = filtered.map((item) => `
         <div class="survey-result-item">
-            <strong>${escapeHTML(item.questionText)}</strong>
+            <strong>${escapeHTML(item.questionNumber)}. ${escapeHTML(item.questionText)}</strong>
+
             <div class="survey-result-score">
                 ${ratingLabels[item.rating] || item.rating + "점"}
             </div>
+
             <div class="record-date">
                 ${escapeHTML(formatDate(item.createdAtMs))}
             </div>
+
+            <div class="item-actions">
+                <button type="button" data-edit-survey-response="${item.id}">
+                    답변 수정
+                </button>
+            </div>
         </div>
     `).join("");
-}
 
+    // 답변 수정
+    container.querySelectorAll("[data-edit-survey-response]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const item = surveyResponses.find(
+                (response) => response.id === button.dataset.editSurveyResponse
+            );
+
+            if (!item) return;
+
+            const rating = prompt(
+                "수정할 답변 점수를 입력해 주세요.\n\n1. 매우 싫어요\n2. 싫어요\n3. 보통이에요\n4. 좋아요\n5. 매우 좋아요",
+                item.rating
+            );
+
+            if (rating === null) return;
+
+            const newRating = Number(rating);
+
+            if (!Number.isInteger(newRating) || newRating < 1 || newRating > 5) {
+                showMessage("1~5 사이의 숫자를 입력해 주세요.");
+                return;
+            }
+
+            try {
+                await updateDoc(
+                    doc(db, COLLECTIONS.surveyResponses, item.id),
+                    {
+                        rating: newRating,
+                        editedAtMs: Date.now()
+                    }
+                );
+
+                showMessage("설문 답변을 수정했습니다.");
+
+            } catch (error) {
+                console.error(error);
+                showMessage("답변 수정에 실패했습니다.");
+            }
+        });
+    });
+}
 
 /* ==========================================
    체험 종료 및 데이터 초기화
@@ -1219,62 +1355,65 @@ async function finishExperience() {
         await deleteCollectionInBatches(COLLECTIONS.questionResponses);
         await deleteCollectionInBatches(COLLECTIONS.surveyResponses);
 
-       settings = {
-    person1Name: "이용인 1",
-    person2Name: "이용인 2",
-    startDate: "",
-    budgets: {
-        person1: 0,
-        person2: 0,
-        company: 0
-    }
-};
+        settings = {
+            person1Name: "이용인 1",
+            person2Name: "이용인 2",
+            startDate: "",
+            budgets: {
+                person1: 0,
+                person2: 0,
+                company: 0
+            }
+        };
 
         await setDoc(doc(db, COLLECTIONS.settings, "current"), settings);
 
         editingExpenseId = null;
 
-// 질문하기 응답 상태 초기화
-activeQuestion = null;
-firstQuestionAnswer = null;
-secondQuestionAnswer = null;
-selectedQuestionAnswer = null;
+        // 질문하기 응답 상태 초기화
+        activeQuestion = null;
+        firstQuestionAnswer = null;
+        secondQuestionAnswer = null;
+        selectedQuestionAnswer = null;
 
+        $("questionPlayArea")?.classList.add("hidden");
 
-$("questionPlayArea")?.classList.add("hidden");
+        if ($("questionResult")) {
+            $("questionResult").textContent = "";
+            $("questionResult").classList.add("hidden");
+        }
 
-if ($("questionResult")) {
-    $("questionResult").textContent = "";
-    $("questionResult").classList.add("hidden");
-}
+        if ($("activeQuestionTitle")) {
+            $("activeQuestionTitle").textContent = "";
+        }
 
-if ($("activeQuestionTitle")) {
-    $("activeQuestionTitle").textContent = "";
-}
+        if ($("activeQuestionOptions")) {
+            $("activeQuestionOptions").innerHTML = "";
+        }
 
-if ($("activeQuestionOptions")) {
-    $("activeQuestionOptions").innerHTML = "";
-}
+        $("confirmQuestionBtn")?.classList.remove("hidden");
+        $("shuffleQuestionBtn")?.classList.remove("hidden");
 
-$("confirmQuestionBtn")?.classList.remove("hidden");
-$("shuffleQuestionBtn")?.classList.remove("hidden");
-
-// 자립생활 설문 응답 상태 초기화
-surveyIndex = 0;
+        // 자립생활 설문 응답 상태 초기화
+        surveyIndex = 0;
         surveyPendingRating = null;
         surveySessionId = null;
         selectedSurveyPerson = $("surveyTarget")?.value || "person1";
 
         $("startSurveyBtn")?.classList.remove("hidden");
         $("surveyPlayArea")?.classList.add("hidden");
-        $("surveyTarget")?.classList.remove("hidden");
+        $("surveySetupArea")?.classList.remove("hidden");
 
         if ($("activeSurveyQuestion")) {
             $("activeSurveyQuestion").textContent = "";
         }
 
         if ($("surveyProgress")) {
-            $("surveyProgress").textContent = "";
+            $("surveyProgress").textContent = "1/" + surveyQuestions.length;
+        }
+
+        if ($("surveyCurrentPerson")) {
+            $("surveyCurrentPerson").textContent = "";
         }
 
         document.querySelectorAll(".rating-button").forEach((button) => {
@@ -1287,6 +1426,7 @@ surveyIndex = 0;
 
         renderSettings();
         renderBudget();
+        renderSurveyResults();
 
         $("experienceSettings")?.classList.add("hidden");
 
@@ -1307,12 +1447,11 @@ surveyIndex = 0;
 ========================================== */
 
 async function initialize() {
- 
-
-    // 설문은 시작 전 이용인을 먼저 선택할 수 있도록 초기 화면에 표시합니다.
-    $("surveyTarget")?.classList.remove("hidden");
+    // 설문은 시작 전 이용인을 먼저 선택할 수 있도록 설정 영역을 표시합니다.
+    $("surveySetupArea")?.classList.remove("hidden");
     $("surveyPlayArea")?.classList.add("hidden");
     $("startSurveyBtn")?.classList.remove("hidden");
+    createSurveyExitButton();
 
     try {
         const settingsRef = doc(db, COLLECTIONS.settings, "current");
