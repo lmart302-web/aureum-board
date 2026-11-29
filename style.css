@@ -842,3 +842,20 @@ textarea::placeholder {
         gap: 6px;
     }
 }
+
+.budget-details {
+    display: block !important;
+    white-space: nowrap !important;
+    font-size: 12px;
+    overflow-x: auto;
+}
+
+.budget-details span {
+    display: inline !important;
+    white-space: nowrap !important;
+}
+
+.budget-details b {
+    display: inline !important;
+    white-space: nowrap !important;
+}

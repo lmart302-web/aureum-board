@@ -23,28 +23,27 @@
             </div>
         </header>
 
-        <!-- 체험 정보 -->
-        <section class="experience-header">
-            <div class="section-heading">
-                <h2>현재 체험</h2>
-                <button class="btn-text" id="editExperienceBtn">
-                    체험 설정
-                </button>
-            </div>
+       <!-- 체험 정보 -->
+<section class="experience-header">
+    <div class="section-heading">
+        <h2>현재 체험</h2>
+        <button class="btn-text" id="editExperienceBtn">
+            체험 설정
+        </button>
+    </div>
 
-            
+    <div class="experience-info">
+        <div class="person-info">
+            <span id="headerPerson1Label">이용인 1</span>
+            <strong id="headerPerson1">미등록</strong>
+        </div>
 
-            <div class="experience-info">
-                <div class="person-info">
-                    <span>이용인 1</span>
-                    <strong id="headerPerson1">미등록</strong>
-                </div>
-                <div class="person-info">
-                    <span>이용인 2</span>
-                    <strong id="headerPerson2">미등록</strong>
-                </div>
-            </div>
-        </section>
+        <div class="person-info">
+            <span id="headerPerson2Label">이용인 2</span>
+            <strong id="headerPerson2">미등록</strong>
+        </div>
+    </div>
+</section>
 
         <!-- 체험 설정 -->
         <section class="panel hidden" id="experienceSettings">
@@ -78,11 +77,11 @@
     <label>예산 설정</label>
     <div class="experience-budget-grid">
         <div>
-            <label for="person1Budget">이용인 1</label>
+            <label for="person1Budget" id="person1BudgetLabel">이용인 1</label>
             <input type="number" id="person1Budget" placeholder="금액" min="0">
         </div>
         <div>
-            <label for="person2Budget">이용인 2</label>
+            <label for="person2Budget" id="person2BudgetLabel">이용인 2</label>
             <input type="number" id="person2Budget" placeholder="금액" min="0">
         </div>
         <div>
@@ -134,78 +133,79 @@
                     </div>
                 </div>
 
-                <!-- 전체 예산 -->
-                <div class="budget-summary">
-                    <div>
-                        <span>전체 예산</span>
-                        <strong id="totalBudget">0원</strong>
-                    </div>
-                    <div>
-                        <span>전체 사용액</span>
-                        <strong id="totalSpent">0원</strong>
-                    </div>
-                    <div>
-                        <span>전체 잔액</span>
-                        <strong id="totalBalance">0원</strong>
-                    </div>
-                </div>
+                
 
                 <!-- 개별 예산 -->
-                <div class="section-heading">
-                    <h3>개별 예산</h3>
-                </div>
+<div class="section-heading">
+    <h3>개별 예산</h3>
+</div>
 
-                <div class="budget-cards">
+<div class="budget-cards">
 
-                    <article class="budget-card">
-                        <div class="budget-card-header">
-                            <h3 id="budgetPerson1Name">이용인 1</h3>                            
-                        </div>
+    <article class="budget-card">
+        <div class="budget-card-header">
+            <h3 id="budgetPerson1Name">이용인 1</h3>
+        </div>
 
-                        <div class="budget-amount">
-                            <span>남은 금액</span>
-                            <strong id="person1Balance">0원</strong>
-                        </div>
+        <div class="budget-amount">
+            <span>남은 금액</span>
+            <strong id="person1Balance">0원</strong>
+        </div>
 
-                        <div class="budget-details">
-                            <span>초기 예산 <b id="person1Initial">0원</b></span>
-                            <span>사용 금액 <b id="person1Spent">0원</b></span>
-                        </div>
-                    </article>
+        <div class="budget-details">
+            <span>
+                초기예산 <b id="person1Initial">0원</b>
+                -
+                사용금액 <b id="person1Spent">0원</b>
+                =
+                남은금액 <b id="person1BalanceDetail">0원</b>
+            </span>
+        </div>
+    </article>
 
-                    <article class="budget-card">
-                        <div class="budget-card-header">
-                            <h3 id="budgetPerson2Name">이용인 2</h3>                       
-                        </div>
+    <article class="budget-card">
+        <div class="budget-card-header">
+            <h3 id="budgetPerson2Name">이용인 2</h3>
+        </div>
 
-                        <div class="budget-amount">
-                            <span>남은 금액</span>
-                            <strong id="person2Balance">0원</strong>
-                        </div>
+        <div class="budget-amount">
+            <span>남은 금액</span>
+            <strong id="person2Balance">0원</strong>
+        </div>
 
-                        <div class="budget-details">
-                            <span>초기 예산 <b id="person2Initial">0원</b></span>
-                            <span>사용 금액 <b id="person2Spent">0원</b></span>
-                        </div>
-                    </article>
+        <div class="budget-details">
+            <span>
+                초기예산 <b id="person2Initial">0원</b>
+                -
+                사용금액 <b id="person2Spent">0원</b>
+                =
+                남은금액 <b id="person2BalanceDetail">0원</b>
+            </span>
+        </div>
+    </article>
 
-                    <article class="budget-card company-card">
-                        <div class="budget-card-header">
-                            <h3>회사 예산</h3>                           
-                        </div>
+    <article class="budget-card company-card">
+        <div class="budget-card-header">
+            <h3>회사 예산</h3>
+        </div>
 
-                        <div class="budget-amount">
-                            <span>남은 금액</span>
-                            <strong id="companyBalance">0원</strong>
-                        </div>
+        <div class="budget-amount">
+            <span>남은 금액</span>
+            <strong id="companyBalance">0원</strong>
+        </div>
 
-                        <div class="budget-details">
-                            <span>초기 예산 <b id="companyInitial">0원</b></span>
-                            <span>사용 금액 <b id="companySpent">0원</b></span>
-                        </div>
-                    </article>
+        <div class="budget-details">
+            <span>
+                초기예산 <b id="companyInitial">0원</b>
+                -
+                사용금액 <b id="companySpent">0원</b>
+                =
+                남은금액 <b id="companyBalanceDetail">0원</b>
+            </span>
+        </div>
+    </article>
 
-                </div>
+</div>
 
                 <!-- 예산 설정 입력 -->
                 <div class="panel hidden" id="budgetEditPanel">
@@ -270,10 +270,6 @@
                         </button>
                     </div>
 
-                    <div class="expense-total">
-                        <span>누적 사용 금액</span>
-                        <strong id="expenseHistoryTotal">0원</strong>
-                    </div>
 
                     <div class="hidden" id="expenseHistoryArea">
 

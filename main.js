@@ -32,8 +32,8 @@ const COLLECTIONS = {
 const $ = (id) => document.getElementById(id);
 
 let settings = {
-    person1Name: "이용인 A",
-    person2Name: "이용인 B",
+    person1Name: "이용인 1",
+person2Name: "이용인 2",
     startDate: "",
     budgets: {
         person1: 0,
@@ -247,29 +247,70 @@ async function saveSettings() {
 }
 
 function renderSettings() {
-    if ($("headerPerson1")) {
-        $("headerPerson1").textContent = settings.person1Name || "이용인 A";
-    }
+    const person1Name = String(settings.person1Name || "").trim();
+    const person2Name = String(settings.person2Name || "").trim();
 
-    if ($("headerPerson2")) {
-        $("headerPerson2").textContent = settings.person2Name || "이용인 B";
-    }
+    const displayName1 =
+        !person1Name || person1Name === "이용인 A"
+            ? "이용인 1"
+            : person1Name;
 
-    if ($("budgetPerson1Name")) {
-        $("budgetPerson1Name").textContent = settings.person1Name || "이용인 A";
-    }
+    const displayName2 =
+        !person2Name || person2Name === "이용인 B"
+            ? "이용인 2"
+            : person2Name;
 
-    if ($("budgetPerson2Name")) {
-        $("budgetPerson2Name").textContent = settings.person2Name || "이용인 B";
-    }
+    // 현재 체험 이름
+    if ($("headerPerson1")) $("headerPerson1").textContent = displayName1;
+    if ($("headerPerson2")) $("headerPerson2").textContent = displayName2;
 
-    if ($("person1Name")) {
-        $("person1Name").value = settings.person1Name || "";
-    }
+   
+    // 예산 카드 이름
+    if ($("budgetPerson1Name")) $("budgetPerson1Name").textContent = displayName1;
+    if ($("budgetPerson2Name")) $("budgetPerson2Name").textContent = displayName2;
 
-    if ($("person2Name")) {
-        $("person2Name").value = settings.person2Name || "";
-    }
+    // 체험 설정의 예산 항목
+    if ($("person1BudgetLabel")) $("person1BudgetLabel").textContent = displayName1;
+    if ($("person2BudgetLabel")) $("person2BudgetLabel").textContent = displayName2;
+
+    // 지출 등록 선택 메뉴
+    const expenseOwner1 = document.querySelector('#expenseOwner option[value="person1"]');
+    const expenseOwner2 = document.querySelector('#expenseOwner option[value="person2"]');
+
+    if (expenseOwner1) expenseOwner1.textContent = displayName1;
+    if (expenseOwner2) expenseOwner2.textContent = displayName2;
+
+    // 지출 내역 필터
+    const expenseFilter1 = document.querySelector('#expenseFilter option[value="person1"]');
+    const expenseFilter2 = document.querySelector('#expenseFilter option[value="person2"]');
+
+    if (expenseFilter1) expenseFilter1.textContent = displayName1;
+    if (expenseFilter2) expenseFilter2.textContent = displayName2;
+
+    // 이용인 메모 탭
+    const memoTab1 = document.querySelector('#memoPersonTabs [data-person="person1"]');
+    const memoTab2 = document.querySelector('#memoPersonTabs [data-person="person2"]');
+
+    if (memoTab1) memoTab1.textContent = displayName1;
+    if (memoTab2) memoTab2.textContent = displayName2;
+
+    // 자립생활 설문 참여 대상
+    const surveyTarget1 = document.querySelector('#surveyTarget option[value="person1"]');
+    const surveyTarget2 = document.querySelector('#surveyTarget option[value="person2"]');
+
+    if (surveyTarget1) surveyTarget1.textContent = displayName1;
+    if (surveyTarget2) surveyTarget2.textContent = displayName2;
+
+    // 설문 결과 탭
+    const surveyTab1 = document.querySelector('#surveyResultTabs [data-person="person1"]');
+    const surveyTab2 = document.querySelector('#surveyResultTabs [data-person="person2"]');
+
+    if (surveyTab1) surveyTab1.textContent = displayName1;
+    if (surveyTab2) surveyTab2.textContent = displayName2;
+
+    // 설정 입력란
+    if ($("person1Name")) $("person1Name").value = settings.person1Name || "";
+    if ($("person2Name")) $("person2Name").value = settings.person2Name || "";
 
     if ($("experienceStart")) {
         $("experienceStart").value = settings.startDate || "";
@@ -286,6 +327,9 @@ function renderSettings() {
     if ($("companyBudget")) {
         $("companyBudget").value = settings.budgets?.company || 0;
     }
+
+    // 등록된 지출 내역에도 변경된 이름 반영
+    renderExpenses();
 }
 
 $("editExperienceBtn")?.addEventListener("click", () => {
@@ -306,8 +350,8 @@ $("saveExperienceBtn")?.addEventListener("click", async () => {
         return;
     }
 
-    settings.person1Name = $("person1Name")?.value.trim() || "이용인 A";
-    settings.person2Name = $("person2Name")?.value.trim() || "이용인 B";
+    settings.person1Name = $("person1Name")?.value.trim() || "이용인 1";
+settings.person2Name = $("person2Name")?.value.trim() || "이용인 2";
     settings.startDate = $("experienceStart")?.value || "";
 
     settings.budgets = {
@@ -336,29 +380,21 @@ function getSpent(owner) {
 function renderBudget() {
     const owners = ["person1", "person2", "company"];
 
-    let totalBudget = 0;
-    let totalSpent = 0;
-
     owners.forEach((owner) => {
         const initial = Number(settings.budgets?.[owner] || 0);
         const spent = getSpent(owner);
         const balance = initial - spent;
 
-        totalBudget += initial;
-        totalSpent += spent;
-
         const initialElement = $(owner + "Initial");
         const spentElement = $(owner + "Spent");
         const balanceElement = $(owner + "Balance");
+        const detailBalanceElement = $(owner + "BalanceDetail");
 
         if (initialElement) initialElement.textContent = formatMoney(initial);
         if (spentElement) spentElement.textContent = formatMoney(spent);
         if (balanceElement) balanceElement.textContent = formatMoney(balance);
+        if (detailBalanceElement) detailBalanceElement.textContent = formatMoney(balance);
     });
-
-    if ($("totalBudget")) $("totalBudget").textContent = formatMoney(totalBudget);
-    if ($("totalSpent")) $("totalSpent").textContent = formatMoney(totalSpent);
-    if ($("totalBalance")) $("totalBalance").textContent = formatMoney(totalBudget - totalSpent);
 }
 
 
@@ -1112,16 +1148,16 @@ async function finishExperience() {
         await deleteCollectionInBatches(COLLECTIONS.questionResponses);
         await deleteCollectionInBatches(COLLECTIONS.surveyResponses);
 
-        settings = {
-            person1Name: "이용인 A",
-            person2Name: "이용인 B",
-            startDate: "",
-            budgets: {
-                person1: 0,
-                person2: 0,
-                company: 0
-            }
-        };
+       settings = {
+    person1Name: "이용인 1",
+    person2Name: "이용인 2",
+    startDate: "",
+    budgets: {
+        person1: 0,
+        person2: 0,
+        company: 0
+    }
+};
 
         await setDoc(doc(db, COLLECTIONS.settings, "current"), settings);
 
