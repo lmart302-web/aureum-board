@@ -198,7 +198,7 @@ main {
 
 .main-navigation {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     background: white;
     border-bottom: 1px solid var(--border);
     position: sticky;
@@ -213,17 +213,22 @@ main {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 5px;
     border-bottom: 3px solid transparent;
+    min-width: 0;
+    width: 100%;
 }
 
 .nav-item span {
     font-size: 21px;
+    line-height: 1.2;
 }
 
 .nav-item strong {
     font-size: 11px;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .nav-item.active {
@@ -864,3 +869,12 @@ textarea::placeholder {
 }
 
 
+.food-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.food-form-row .form-group {
+    min-width: 0;
+}

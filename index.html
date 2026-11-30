@@ -141,6 +141,10 @@
                 <span>📊</span>
                 <strong>자립생활 설문</strong>
             </button>
+            <button class="nav-item" data-view="food">
+    <span>🥬</span>
+    <strong>식품 관리</strong>
+</button>
         </nav>
 
         <main>
@@ -555,6 +559,90 @@
 
 </section>
 
+
+<!-- 5. 식품 관리 -->
+<section class="view" id="foodView">
+
+    <div class="section-heading">
+        <div>
+            <h2>식품 관리</h2>
+            <p>보관 장소별 식품 수량과 유통기한을 관리합니다.</p>
+        </div>
+    </div>
+
+    <!-- 식품 등록 -->
+    <div class="panel">
+        <h3>식품 등록</h3>
+
+        <div class="food-form-row">
+    <div class="form-group">
+        <label for="foodName">상품명</label>
+        <input type="text" id="foodName" placeholder="상품명 입력">
+    </div>
+
+    <div class="form-group">
+        <label for="foodQuantity">수량</label>
+        <input type="number" id="foodQuantity" min="1" placeholder="수량">
+    </div>
+</div>
+
+<div class="food-form-row">
+    <div class="form-group">
+        <label for="foodExpiry">유통기한</label>
+        <input type="date" id="foodExpiry">
+    </div>
+
+    <div class="form-group">
+        <label for="foodStorage">보관 장소</label>
+        <select id="foodStorage">
+            <option value="fridge">냉장 보관</option>
+            <option value="room">실온 보관</option>
+        </select>
+    </div>
+</div>
+
+        <button class="btn-primary" id="addFoodBtn">
+            식품 등록
+        </button>
+    </div>
+
+    <!-- 냉장 보관 -->
+    <div class="panel">
+        <div class="section-heading">
+            <h3>
+                <svg width="23" height="23" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round"
+                     stroke-linejoin="round"
+                     style="vertical-align: middle; margin-right: 5px;">
+                    <rect x="5" y="2" width="14" height="20" rx="2"/>
+                    <path d="M5 11h14"/>
+                    <path d="M9 6v2"/>
+                    <path d="M9 14v4"/>
+                </svg>
+                냉장 보관
+            </h3>
+            <strong id="fridgeFoodCount">0개</strong>
+        </div>
+
+        <div id="fridgeFoodList" class="record-list">
+            <div class="empty-state">등록된 식품이 없습니다.</div>
+        </div>
+    </div>
+
+    <!-- 실온 보관 -->
+    <div class="panel">
+        <div class="section-heading">
+            <h3>📦 실온 보관</h3>
+            <strong id="roomFoodCount">0개</strong>
+        </div>
+
+        <div id="roomFoodList" class="record-list">
+            <div class="empty-state">등록된 식품이 없습니다.</div>
+        </div>
+    </div>
+
+</section>
 
         </main>
 

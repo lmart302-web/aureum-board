@@ -27,7 +27,8 @@ const COLLECTIONS = {
     questions: "houseBoardQuestions",
     questionResponses: "houseBoardQuestionResponses",
     surveyQuestions: "houseBoardSurveyQuestions",
-    surveyResponses: "houseBoardSurveyResponses"
+    surveyResponses: "houseBoardSurveyResponses",
+     foodItems: "houseBoardFoodItems"
 };
 
 const $ = (id) => document.getElementById(id);
@@ -46,6 +47,8 @@ let settings = {
 let expenses = [];
 let memos = [];
 let questions = [];
+let foodItems = [];
+
 
 let surveyQuestions = [];
 let surveyResponses = [];
@@ -236,7 +239,18 @@ function startRealtimeListeners() {
 
         renderSurveyResults();
     });
+    // 식품 관리 실시간 연결
+    onSnapshot(collection(db, COLLECTIONS.foodItems), (snapshot) => {
+        foodItems = snapshot.docs.map((item) => ({
+            id: item.id,
+            ...item.data()
+        }));
 
+        renderFoodItems();
+    }, (error) => {
+        console.error("식품 데이터 연결 오류:", error);
+        showMessage("식품 목록을 불러오지 못했습니다.");
+    });
     setConnectionStatus("실시간 연결 중");
 }
 
@@ -485,6 +499,256 @@ $("expenseFilter")?.addEventListener("change", renderExpenses);
 $("toggleExpensesBtn")?.addEventListener("click", () => {
     $("expenseHistoryArea")?.classList.toggle("hidden");
 });
+
+
+/* ==========================================
+   식품 관리
+========================================== */
+
+// 식품 등록
+$("addFoodBtn")?.addEventListener("click", async () => {
+    const name = $("foodName")?.value.trim();
+    const quantity = Number($("foodQuantity")?.value);
+    const expirationDate = $("foodExpiry")?.value;
+    const storage = $("foodStorage")?.value;
+
+    if (!name) {
+        showMessage("상품명을 입력해 주세요.");
+        return;
+    }
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+        showMessage("수량은 1개 이상 입력해 주세요.");
+        return;
+    }
+
+    if (!expirationDate) {
+        showMessage("유통기한을 선택해 주세요.");
+        return;
+    }
+
+    try {
+        await addDoc(collection(db, COLLECTIONS.foodItems), {
+            name,
+            quantity,
+            expirationDate,
+            storage,
+            ...nowData()
+        });
+
+        $("foodName").value = "";
+        $("foodQuantity").value = "";
+        $("foodExpiry").value = "";
+        $("foodStorage").value = "fridge";
+
+        $("foodName").focus();
+
+    } catch (error) {
+        console.error(error);
+        showMessage("식품 등록에 실패했습니다.");
+    }
+});
+
+
+// 유통기한 날짜 표시
+function formatFoodDate(value) {
+    if (!value) return "";
+
+    const parts = value.split("-");
+    return `${parts[0]}.${parts[1]}.${parts[2]}`;
+}
+
+
+// 유통기한까지 남은 날짜 계산
+function getFoodExpiryInfo(value) {
+    if (!value) return null;
+
+    const [year, month, day] = value.split("-").map(Number);
+
+    const expiry = new Date(year, month - 1, day);
+    const today = new Date();
+
+    today.setHours(0, 0, 0, 0);
+
+    const difference = expiry.getTime() - today.getTime();
+    const days = Math.round(difference / (1000 * 60 * 60 * 24));
+
+    if (days < 0) {
+        return {
+            text: "유통기한 경과",
+            className: "food-expired"
+        };
+    }
+
+    if (days <= 3) {
+        return {
+            text: days === 0 ? "오늘까지" : `${days}일 남음`,
+            className: "food-soon"
+        };
+    }
+
+    return {
+        text: `${days}일 남음`,
+        className: ""
+    };
+}
+
+
+// 식품 목록 표시
+function renderFoodItems() {
+    const fridgeList = $("fridgeFoodList");
+    const roomList = $("roomFoodList");
+
+    if (!fridgeList || !roomList) return;
+
+    // 유통기한이 빠른 순서대로 정렬
+    const sortedItems = [...foodItems].sort((a, b) => {
+        return (a.expirationDate || "9999-99-99")
+            .localeCompare(b.expirationDate || "9999-99-99");
+    });
+
+    const fridgeItems = sortedItems.filter(
+        (item) => item.storage === "fridge"
+    );
+
+    const roomItems = sortedItems.filter(
+        (item) => item.storage === "room"
+    );
+
+    // 보관 장소별 개수 표시
+    if ($("fridgeFoodCount")) {
+        $("fridgeFoodCount").textContent = `${fridgeItems.length}개`;
+    }
+
+    if ($("roomFoodCount")) {
+        $("roomFoodCount").textContent = `${roomItems.length}개`;
+    }
+
+    // 목록 생성
+    function makeFoodList(items) {
+        if (!items.length) {
+            return '<div class="empty-state">등록된 식품이 없습니다.</div>';
+        }
+
+        return items.map((item) => {
+            const expiryInfo = getFoodExpiryInfo(item.expirationDate);
+
+            return `
+                <div class="record-item food-item">
+                    <div class="expense-item-top">
+                        <div>
+                            <div class="record-title">
+                                ${escapeHTML(item.name)}
+                            </div>
+
+                            <div class="record-date">
+                                수량: ${escapeHTML(item.quantity)}개
+                            </div>
+
+                            <div class="record-date">
+                                유통기한: ${escapeHTML(formatFoodDate(item.expirationDate))}
+                            </div>
+
+                            ${expiryInfo ? `
+                                <span class="food-expiry-badge ${expiryInfo.className}">
+    ${expiryInfo.className === "food-expired" ? "🔴 " :
+      expiryInfo.className === "food-soon" ? "🟠 " : "🟢 "}
+    ${escapeHTML(expiryInfo.text)}
+</span>
+                            ` : ""}
+                        </div>
+                    </div>
+
+                    <div class="item-actions">
+                        <button type="button" data-edit-food="${item.id}">
+                            수량 수정
+                        </button>
+
+                        <button type="button"
+                            class="delete-btn"
+                            data-delete-food="${item.id}">
+                            폐기
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    fridgeList.innerHTML = makeFoodList(fridgeItems);
+    roomList.innerHTML = makeFoodList(roomItems);
+
+    // 수량 수정
+    document.querySelectorAll("[data-edit-food]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const item = foodItems.find(
+                (food) => food.id === button.dataset.editFood
+            );
+
+            if (!item) return;
+
+            const value = prompt(
+                `${item.name}\n현재 수량: ${item.quantity}개\n\n남은 수량을 입력해 주세요. (0개 입력 시 삭제)`,
+                item.quantity
+            );
+
+            if (value === null) return;
+
+            const quantity = Number(value);
+
+            if (!Number.isInteger(quantity) || quantity < 0) {
+                showMessage("수량은 0 이상의 정수로 입력해 주세요.");
+                return;
+            }
+
+            try {
+                if (quantity === 0) {
+                    if (!confirm("수량이 0개입니다. 목록에서 삭제할까요?")) {
+                        return;
+                    }
+
+                    await deleteDoc(
+                        doc(db, COLLECTIONS.foodItems, item.id)
+                    );
+                } else {
+                    await updateDoc(
+                        doc(db, COLLECTIONS.foodItems, item.id),
+                        { quantity }
+                    );
+                }
+
+            } catch (error) {
+                console.error(error);
+                showMessage("수량 수정에 실패했습니다.");
+            }
+        });
+    });
+
+    // 식품 폐기
+    document.querySelectorAll("[data-delete-food]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const item = foodItems.find(
+                (food) => food.id === button.dataset.deleteFood
+            );
+
+            if (!item) return;
+
+            if (!confirm(`${item.name}을(를) 폐기할까요?`)) {
+                return;
+            }
+
+            try {
+                await deleteDoc(
+                    doc(db, COLLECTIONS.foodItems, item.id)
+                );
+            } catch (error) {
+                console.error(error);
+                showMessage("식품 삭제에 실패했습니다.");
+            }
+        });
+    });
+}
+
 
 /* ==========================================
    이용인 메모
