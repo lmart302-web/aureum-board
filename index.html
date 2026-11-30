@@ -574,7 +574,8 @@
     <div class="panel">
         <h3>식품 등록</h3>
 
-        <div class="food-form-row">
+        <!-- 첫 번째 줄: 상품명 / 수량 / 보관 장소 -->
+<div class="food-form-row food-basic-row">
     <div class="form-group">
         <label for="foodName">상품명</label>
         <input type="text" id="foodName" placeholder="상품명 입력">
@@ -584,10 +585,18 @@
         <label for="foodQuantity">수량</label>
         <input type="number" id="foodQuantity" min="1" placeholder="수량">
     </div>
+
+    <div class="form-group">
+        <label for="foodStorage">보관 장소</label>
+        <select id="foodStorage">
+            <option value="fridge">냉장</option>
+            <option value="room">실온</option>
+        </select>
+    </div>
 </div>
 
-<div class="food-form-row">
-    <div class="form-group">
+<!-- 두 번째 줄: 유통기한 -->
+<div class="form-group">
     <label>유통기한</label>
 
     <div class="food-expiry-select">
@@ -619,14 +628,7 @@
     <input type="hidden" id="foodExpiry">
 </div>
 
-    <div class="form-group">
-        <label for="foodStorage">보관 장소</label>
-        <select id="foodStorage">
-            <option value="fridge">냉장 보관</option>
-            <option value="room">실온 보관</option>
-        </select>
-    </div>
-</div>
+
 
         <button class="btn-primary" id="addFoodBtn">
             식품 등록

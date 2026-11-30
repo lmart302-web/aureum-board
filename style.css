@@ -869,6 +869,10 @@ textarea::placeholder {
 }
 
 
+/* ==========================================
+   식품 관리 입력 영역
+========================================== */
+
 .food-form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -879,10 +883,32 @@ textarea::placeholder {
     min-width: 0;
 }
 
+.food-basic-row {
+    display: grid;
+    grid-template-columns: 1.5fr 0.7fr 1fr;
+    gap: 8px;
+    align-items: start;
+}
+
+.food-basic-row .form-group {
+    min-width: 0;
+    margin-bottom: 12px;
+}
+
+.food-basic-row input,
+.food-basic-row select {
+    width: 100%;
+    min-width: 0;
+    padding-left: 7px;
+    padding-right: 7px;
+    font-size: 13px;
+}
+
 .food-expiry-select {
     display: grid;
-    grid-template-columns: 1.2fr 1fr 1fr;
-    gap: 6px;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 8px;
+    width: 100%;
 }
 
 .food-expiry-select select {
