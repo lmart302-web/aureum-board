@@ -129,29 +129,46 @@ function getPersonDisplayName(person) {
     return name;
 }
 
+
 /* ==========================================
    화면 이동
 ========================================== */
 
+function changeView(viewName) {
+    const target = $(viewName + "View");
+
+    if (!target) return;
+
+    document.querySelectorAll(".nav-item").forEach((item) => {
+        item.classList.toggle(
+            "active",
+            item.dataset.view === viewName
+        );
+    });
+
+    document.querySelectorAll(".view").forEach((view) => {
+        view.classList.remove("active");
+    });
+
+    target.classList.add("active");
+}
+
+// 메뉴 버튼 클릭
 document.querySelectorAll(".nav-item").forEach((button) => {
     button.addEventListener("click", () => {
-        const viewName = button.dataset.view;
-
-        document.querySelectorAll(".nav-item").forEach((item) => {
-            item.classList.remove("active");
-        });
-
-        document.querySelectorAll(".view").forEach((view) => {
-            view.classList.remove("active");
-        });
-
-        button.classList.add("active");
-
-        const target = $(viewName + "View");
-
-        if (target) target.classList.add("active");
+        changeView(button.dataset.view);
     });
 });
+
+// URL로 특정 화면 바로 열기
+const params = new URLSearchParams(window.location.search);
+const initialView = params.get("view");
+
+if (initialView) {
+    changeView(initialView);
+}
+
+
 
 /* ==========================================
    Firebase 실시간 연결
