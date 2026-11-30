@@ -633,7 +633,7 @@ $("foodQuantity").value = "";
 resetFoodExpirySelects();
 $("foodStorage").value = "fridge";
 
-        $("foodName").focus();
+  
 
     } catch (error) {
         console.error(error);
