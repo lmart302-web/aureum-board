@@ -504,7 +504,99 @@ $("toggleExpensesBtn")?.addEventListener("click", () => {
 /* ==========================================
    식품 관리
 ========================================== */
+// 유통기한 연도·월·일 선택 기능
+function updateFoodExpiryValue() {
+    const year = $("foodExpiryYear").value;
+    const month = $("foodExpiryMonth").value;
+    const day = $("foodExpiryDay").value;
 
+    if (year && month && day) {
+        $("foodExpiry").value =
+            `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    } else {
+        $("foodExpiry").value = "";
+    }
+}
+
+// 월에 맞춰 날짜 목록 변경
+function updateFoodExpiryDays() {
+    const year = Number($("foodExpiryYear").value);
+    const month = Number($("foodExpiryMonth").value);
+    const daySelect = $("foodExpiryDay");
+
+    const previousDay = daySelect.value;
+
+    daySelect.innerHTML = '<option value="">일</option>';
+
+    if (!year || !month) {
+        updateFoodExpiryValue();
+        return;
+    }
+
+    const lastDay = new Date(year, month, 0).getDate();
+
+    for (let day = 1; day <= lastDay; day++) {
+        const option = document.createElement("option");
+        option.value = day;
+        option.textContent = `${day}일`;
+        daySelect.appendChild(option);
+    }
+
+    if (previousDay && Number(previousDay) <= lastDay) {
+        daySelect.value = previousDay;
+    }
+
+    updateFoodExpiryValue();
+}
+
+// 날짜 선택 초기화
+function initializeFoodExpirySelects() {
+    const yearSelect = $("foodExpiryYear");
+    const monthSelect = $("foodExpiryMonth");
+    const daySelect = $("foodExpiryDay");
+
+    if (!yearSelect || !monthSelect || !daySelect) return;
+
+    const today = new Date();
+    const currentYear = today.getFullYear();
+
+    yearSelect.innerHTML = '<option value="">연도</option>';
+
+    // 현재 연도 기준 과거 5년 ~ 미래 10년
+    for (let year = currentYear - 5; year <= currentYear + 10; year++) {
+        const option = document.createElement("option");
+        option.value = year;
+        option.textContent = `${year}년`;
+        yearSelect.appendChild(option);
+    }
+
+    yearSelect.value = String(currentYear);
+    monthSelect.value = String(today.getMonth() + 1);
+
+    updateFoodExpiryDays();
+
+    daySelect.value = String(today.getDate());
+
+    updateFoodExpiryValue();
+
+    yearSelect.addEventListener("change", updateFoodExpiryDays);
+    monthSelect.addEventListener("change", updateFoodExpiryDays);
+    daySelect.addEventListener("change", updateFoodExpiryValue);
+}
+
+// 등록 후 오늘 날짜로 초기화
+function resetFoodExpirySelects() {
+    const today = new Date();
+
+    $("foodExpiryYear").value = String(today.getFullYear());
+    $("foodExpiryMonth").value = String(today.getMonth() + 1);
+
+    updateFoodExpiryDays();
+
+    $("foodExpiryDay").value = String(today.getDate());
+
+    updateFoodExpiryValue();
+}
 // 식품 등록
 $("addFoodBtn")?.addEventListener("click", async () => {
     const name = $("foodName")?.value.trim();
@@ -537,9 +629,9 @@ $("addFoodBtn")?.addEventListener("click", async () => {
         });
 
         $("foodName").value = "";
-        $("foodQuantity").value = "";
-        $("foodExpiry").value = "";
-        $("foodStorage").value = "fridge";
+$("foodQuantity").value = "";
+resetFoodExpirySelects();
+$("foodStorage").value = "fridge";
 
         $("foodName").focus();
 
@@ -1690,6 +1782,7 @@ document.querySelectorAll("#surveyPersonTabs .person-tab").forEach((button) => {
 ========================================== */
 
 async function initialize() {
+    initializeFoodExpirySelects();
     // 설문은 시작 전 이용인을 먼저 선택할 수 있도록 설정 영역을 표시합니다.
     $("surveySetupArea")?.classList.remove("hidden");
     $("surveyPlayArea")?.classList.add("hidden");

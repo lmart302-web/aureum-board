@@ -878,3 +878,14 @@ textarea::placeholder {
 .food-form-row .form-group {
     min-width: 0;
 }
+
+.food-expiry-select {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 6px;
+}
+
+.food-expiry-select select {
+    width: 100%;
+    min-width: 0;
+}
