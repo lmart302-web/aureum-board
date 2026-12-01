@@ -915,3 +915,144 @@ textarea::placeholder {
     width: 100%;
     min-width: 0;
 }
+
+
+/* ==========================================
+   식품 관리 - 일자 종류 / 메모 / 압축 목록
+========================================== */
+
+.food-date-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.food-date-clear {
+    border: 1px solid var(--border);
+    background: #f1f3f1;
+    color: #657068;
+    font-size: 11px;
+    border-radius: 6px;
+    padding: 4px 9px;
+    cursor: pointer;
+}
+
+.food-date-type {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.food-date-type button {
+    border: 1px solid var(--border);
+    background: #fcfdfc;
+    color: var(--sub-text);
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 9px;
+    padding: 9px 4px;
+    cursor: pointer;
+}
+
+.food-date-type button.active {
+    background: var(--green-light);
+    border-color: var(--green);
+    color: var(--green-dark);
+}
+
+.food-date-hint {
+    font-size: 11px;
+    color: var(--sub-text);
+}
+
+/* 식품 목록: 간격과 여백을 줄여 한눈에 많이 보이게 */
+#fridgeFoodList,
+#roomFoodList {
+    gap: 6px;
+}
+
+.food-item {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 7px 10px;
+    border-radius: 9px;
+}
+
+.food-main {
+    min-width: 0;
+}
+
+.food-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+}
+
+.food-name {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.food-qty {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--green-dark);
+    background: var(--green-light);
+    border-radius: 5px;
+    padding: 1px 6px;
+    white-space: nowrap;
+}
+
+.food-expiry-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--green-dark);
+    white-space: nowrap;
+}
+
+.food-expiry-badge.food-soon {
+    color: #c27a1c;
+}
+
+.food-expiry-badge.food-expired {
+    color: var(--red);
+}
+
+.food-expiry-badge.food-neutral {
+    color: var(--sub-text);
+    font-weight: 600;
+}
+
+.food-date-text {
+    margin-top: 1px;
+    font-size: 11px;
+    color: var(--sub-text);
+}
+
+.food-memo {
+    margin-top: 2px;
+    font-size: 11px;
+    color: #657068;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.food-item .item-actions {
+    margin-top: 0;
+    gap: 5px;
+    align-self: center;
+}
+
+.food-item .item-actions button {
+    padding: 6px 10px;
+    white-space: nowrap;
+}

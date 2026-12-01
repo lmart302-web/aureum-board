@@ -566,7 +566,7 @@
     <div class="section-heading">
         <div>
             <h2>식품 관리</h2>
-            <p>보관 장소별 식품 수량과 유통기한을 관리합니다.</p>
+            <p>보관 장소별 식품 수량과 유통기한·제조일자·구매일자를 관리합니다.</p>
         </div>
     </div>
 
@@ -634,9 +634,18 @@
     </div>
 </div>
 
-<!-- 두 번째 줄: 유통기한 -->
+<!-- 두 번째 줄: 일자 종류 + 일자 -->
 <div class="form-group">
-    <label>유통기한</label>
+    <div class="food-date-head">
+        <label id="foodDateLabel">일자 구분</label>
+        <button type="button" id="foodDateClearBtn" class="food-date-clear hidden">일자 비우기</button>
+    </div>
+
+    <div class="food-date-type" id="foodDateTypeTabs">
+        <button type="button" class="active" data-food-date-type="expiry">유통기한</button>
+        <button type="button" data-food-date-type="manufacture">제조일자</button>
+        <button type="button" data-food-date-type="purchase">구매일자</button>
+    </div>
 
     <div class="food-expiry-select">
         <select id="foodExpiryYear">
@@ -664,7 +673,15 @@
         </select>
     </div>
 
+    <p class="food-date-hint" id="foodDateHint">유통기한은 꼭 선택해 주세요.</p>
+
     <input type="hidden" id="foodExpiry">
+</div>
+
+<!-- 세 번째 줄: 비고/메모 -->
+<div class="form-group">
+    <label for="foodMemo">비고 / 메모 (선택)</label>
+    <input type="text" id="foodMemo" maxlength="100" placeholder="예: 개봉함, 반찬통에 보관, 선물받음">
 </div>
 
 

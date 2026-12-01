@@ -601,8 +601,23 @@ function initializeFoodExpirySelects() {
     daySelect.addEventListener("change", updateFoodExpiryValue);
 }
 
-// 등록 후 오늘 날짜로 초기화
-function resetFoodExpirySelects() {
+// 일자 종류 (유통기한 / 제조일자 / 구매일자)
+const FOOD_DATE_LABELS = {
+    expiry: "유통기한",
+    manufacture: "제조일자",
+    purchase: "구매일자"
+};
+
+const FOOD_DATE_SHORT = {
+    expiry: "유통",
+    manufacture: "제조",
+    purchase: "구매"
+};
+
+let foodDateType = "expiry";
+
+// 오늘 날짜로 채우기
+function fillFoodDateToday() {
     const today = new Date();
 
     $("foodExpiryYear").value = String(today.getFullYear());
@@ -614,12 +629,98 @@ function resetFoodExpirySelects() {
 
     updateFoodExpiryValue();
 }
+
+// 일자 비우기
+function clearFoodDateSelects() {
+    $("foodExpiryYear").value = "";
+    $("foodExpiryMonth").value = "";
+
+    updateFoodExpiryDays();
+    updateFoodExpiryValue();
+}
+
+// 현재 선택된 일자가 오늘(기본값)인지 확인
+function isFoodDateToday() {
+    const today = new Date();
+
+    return $("foodExpiryYear").value === String(today.getFullYear())
+        && $("foodExpiryMonth").value === String(today.getMonth() + 1)
+        && $("foodExpiryDay").value === String(today.getDate());
+}
+
+// 일자 종류 변경
+function setFoodDateType(type) {
+    const previousType = foodDateType;
+    foodDateType = type;
+
+    document.querySelectorAll("[data-food-date-type]").forEach((button) => {
+        button.classList.toggle(
+            "active",
+            button.dataset.foodDateType === type
+        );
+    });
+
+    const isExpiry = type === "expiry";
+
+    $("foodDateClearBtn")?.classList.toggle("hidden", isExpiry);
+
+    if ($("foodDateHint")) {
+        $("foodDateHint").textContent = isExpiry
+            ? "유통기한은 꼭 선택해 주세요."
+            : `${FOOD_DATE_LABELS[type]}는 비워 두어도 등록됩니다.`;
+    }
+
+    if (previousType === type) return;
+
+    if (isExpiry) {
+        // 유통기한은 필수라서 비어 있으면 오늘 날짜로 채움
+        if (!$("foodExpiry").value) {
+            fillFoodDateToday();
+        }
+    } else if (isFoodDateToday()) {
+        // 기본값(오늘) 그대로면 비워 둠
+        clearFoodDateSelects();
+    }
+}
+
+// 일자 종류 버튼 연결
+function initializeFoodDateTypeButtons() {
+    document.querySelectorAll("[data-food-date-type]").forEach((button) => {
+        button.addEventListener("click", () => {
+            setFoodDateType(button.dataset.foodDateType);
+        });
+    });
+
+    $("foodDateClearBtn")?.addEventListener("click", clearFoodDateSelects);
+
+    setFoodDateType("expiry");
+}
+
+// 등록 후 일자 초기화
+function resetFoodExpirySelects() {
+    if (foodDateType === "expiry") {
+        fillFoodDateToday();
+    } else {
+        clearFoodDateSelects();
+    }
+}
+
 // 식품 등록
 $("addFoodBtn")?.addEventListener("click", async () => {
     const name = $("foodName")?.value.trim();
     const quantity = Number($("foodQuantity")?.value);
-    const expirationDate = $("foodExpiry")?.value;
     const storage = $("foodStorage")?.value;
+    const memo = $("foodMemo")?.value.trim() || "";
+
+    const dateType = foodDateType;
+    const dateValue = $("foodExpiry")?.value || "";
+    const dateLabel = FOOD_DATE_LABELS[dateType];
+
+    const selectedCount = [
+        $("foodExpiryYear").value,
+        $("foodExpiryMonth").value,
+        $("foodExpiryDay").value
+    ].filter(Boolean).length;
 
     if (!name) {
         showMessage("상품명을 입력해 주세요.");
@@ -631,8 +732,16 @@ $("addFoodBtn")?.addEventListener("click", async () => {
         return;
     }
 
-    if (!expirationDate) {
+    if (dateType === "expiry" && !dateValue) {
         showMessage("유통기한을 선택해 주세요.");
+        return;
+    }
+
+    // 연도·월·일 중 일부만 선택된 경우
+    if (selectedCount > 0 && selectedCount < 3) {
+        showMessage(
+            `${dateLabel}의 연도·월·일을 모두 선택하거나 '일자 비우기'를 눌러 주세요.`
+        );
         return;
     }
 
@@ -640,17 +749,20 @@ $("addFoodBtn")?.addEventListener("click", async () => {
         await addDoc(collection(db, COLLECTIONS.foodItems), {
             name,
             quantity,
-            expirationDate,
+            dateType,
+            dateValue,
+            // 기존 데이터와의 호환을 위해 유통기한일 때만 같이 저장
+            expirationDate: dateType === "expiry" ? dateValue : "",
+            memo,
             storage,
             ...nowData()
         });
 
         $("foodName").value = "";
-$("foodQuantity").value = "";
-resetFoodExpirySelects();
-$("foodStorage").value = "fridge";
-
-  
+        $("foodQuantity").value = "";
+        $("foodMemo").value = "";
+        $("foodStorage").value = "fridge";
+        resetFoodExpirySelects();
 
     } catch (error) {
         console.error(error);
@@ -659,12 +771,23 @@ $("foodStorage").value = "fridge";
 });
 
 
-// 유통기한 날짜 표시
+// 날짜 표시 (26.12.05 형태로 짧게)
 function formatFoodDate(value) {
     if (!value) return "";
 
     const parts = value.split("-");
-    return `${parts[0]}.${parts[1]}.${parts[2]}`;
+    return `${parts[0].slice(2)}.${parts[1]}.${parts[2]}`;
+}
+
+
+// 기존 데이터(일자 종류가 없는 데이터)는 유통기한으로 처리
+function getFoodDate(item) {
+    const type = item.dateType || "expiry";
+    const value = type === "expiry"
+        ? (item.expirationDate || item.dateValue || "")
+        : (item.dateValue || "");
+
+    return { type, value };
 }
 
 
@@ -684,7 +807,7 @@ function getFoodExpiryInfo(value) {
 
     if (days < 0) {
         return {
-            text: "유통기한 경과",
+            text: "기한 경과",
             className: "food-expired"
         };
     }
@@ -703,6 +826,30 @@ function getFoodExpiryInfo(value) {
 }
 
 
+// 제조·구매일자로부터 지난 날짜 계산
+function getFoodElapsedInfo(value) {
+    if (!value) return null;
+
+    const [year, month, day] = value.split("-").map(Number);
+
+    const date = new Date(year, month - 1, day);
+    const today = new Date();
+
+    today.setHours(0, 0, 0, 0);
+
+    const days = Math.round(
+        (today.getTime() - date.getTime()) / (1000 * 60 * 60 * 24)
+    );
+
+    if (days < 0) return null;
+
+    return {
+        text: days === 0 ? "오늘" : `${days}일 경과`,
+        className: "food-neutral"
+    };
+}
+
+
 // 식품 목록 표시
 function renderFoodItems() {
     const fridgeList = $("fridgeFoodList");
@@ -710,10 +857,16 @@ function renderFoodItems() {
 
     if (!fridgeList || !roomList) return;
 
-    // 유통기한이 빠른 순서대로 정렬
+    // 정렬: 유통기한 빠른 순 → 제조/구매일자 오래된 순 → 일자 없음
+    function sortKey(item) {
+        const { type, value } = getFoodDate(item);
+
+        if (!value) return "2";
+        return (type === "expiry" ? "0" : "1") + value;
+    }
+
     const sortedItems = [...foodItems].sort((a, b) => {
-        return (a.expirationDate || "9999-99-99")
-            .localeCompare(b.expirationDate || "9999-99-99");
+        return sortKey(a).localeCompare(sortKey(b));
     });
 
     const fridgeItems = sortedItems.filter(
@@ -733,44 +886,55 @@ function renderFoodItems() {
         $("roomFoodCount").textContent = `${roomItems.length}개`;
     }
 
-    // 목록 생성
+    // 목록 생성 (한 항목을 2줄로 압축)
     function makeFoodList(items) {
         if (!items.length) {
             return '<div class="empty-state">등록된 식품이 없습니다.</div>';
         }
 
         return items.map((item) => {
-            const expiryInfo = getFoodExpiryInfo(item.expirationDate);
+            const { type, value } = getFoodDate(item);
+
+            const badge = type === "expiry"
+                ? getFoodExpiryInfo(value)
+                : getFoodElapsedInfo(value);
+
+            const icon = !badge ? "" :
+                badge.className === "food-expired" ? "🔴 " :
+                badge.className === "food-soon" ? "🟠 " :
+                badge.className === "food-neutral" ? "" : "🟢 ";
+
+            const dateText = value
+                ? `${FOOD_DATE_SHORT[type]} ${formatFoodDate(value)}`
+                : "";
+
+            const memoText = item.memo
+                ? `<div class="food-memo">📝 ${escapeHTML(item.memo)}</div>`
+                : "";
 
             return `
                 <div class="record-item food-item">
-                    <div class="expense-item-top">
-                        <div>
-                            <div class="record-title">
-                                ${escapeHTML(item.name)}
-                            </div>
-
-                            <div class="record-date">
-                                수량: ${escapeHTML(item.quantity)}개
-                            </div>
-
-                            <div class="record-date">
-                                유통기한: ${escapeHTML(formatFoodDate(item.expirationDate))}
-                            </div>
-
-                            ${expiryInfo ? `
-                                <span class="food-expiry-badge ${expiryInfo.className}">
-    ${expiryInfo.className === "food-expired" ? "🔴 " :
-      expiryInfo.className === "food-soon" ? "🟠 " : "🟢 "}
-    ${escapeHTML(expiryInfo.text)}
-</span>
+                    <div class="food-main">
+                        <div class="food-line">
+                            <span class="food-name">${escapeHTML(item.name)}</span>
+                            <span class="food-qty">${escapeHTML(item.quantity)}개</span>
+                            ${badge ? `
+                                <span class="food-expiry-badge ${badge.className}">
+                                    ${icon}${escapeHTML(badge.text)}
+                                </span>
                             ` : ""}
                         </div>
+
+                        ${dateText ? `
+                            <div class="food-date-text">${escapeHTML(dateText)}</div>
+                        ` : ""}
+
+                        ${memoText}
                     </div>
 
                     <div class="item-actions">
                         <button type="button" data-edit-food="${item.id}">
-                            수량 수정
+                            수량
                         </button>
 
                         <button type="button"
@@ -1800,6 +1964,7 @@ document.querySelectorAll("#surveyPersonTabs .person-tab").forEach((button) => {
 
 async function initialize() {
     initializeFoodExpirySelects();
+    initializeFoodDateTypeButtons();
     // 설문은 시작 전 이용인을 먼저 선택할 수 있도록 설정 영역을 표시합니다.
     $("surveySetupArea")?.classList.remove("hidden");
     $("surveyPlayArea")?.classList.add("hidden");
