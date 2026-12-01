@@ -611,7 +611,7 @@
 
 
     <div class="panel">
-        <h3>식품 등록</h3>
+        <h3 id="foodFormTitle">식품 등록</h3>
 
         <!-- 첫 번째 줄: 상품명 / 수량 / 보관 장소 -->
 <div class="food-form-row food-basic-row">
@@ -629,6 +629,7 @@
         <label for="foodStorage">보관 장소</label>
         <select id="foodStorage">
             <option value="fridge">냉장</option>
+            <option value="freezer">냉동</option>
             <option value="room">실온</option>
         </select>
     </div>
@@ -686,9 +687,15 @@
 
 
 
-        <button class="btn-primary" id="addFoodBtn">
-            식품 등록
-        </button>
+        <div class="food-form-actions">
+            <button class="btn-primary" id="addFoodBtn">
+                식품 등록
+            </button>
+
+            <button type="button" class="food-cancel-btn hidden" id="cancelFoodEditBtn">
+                취소
+            </button>
+        </div>
     </div>
 
 </section>

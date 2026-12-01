@@ -615,6 +615,7 @@ const FOOD_DATE_SHORT = {
 };
 
 let foodDateType = "expiry";
+let editingFoodId = null;
 
 // 오늘 날짜로 채우기
 function fillFoodDateToday() {
@@ -745,30 +746,134 @@ $("addFoodBtn")?.addEventListener("click", async () => {
         return;
     }
 
-    try {
-        await addDoc(collection(db, COLLECTIONS.foodItems), {
-            name,
-            quantity,
-            dateType,
-            dateValue,
-            // 기존 데이터와의 호환을 위해 유통기한일 때만 같이 저장
-            expirationDate: dateType === "expiry" ? dateValue : "",
-            memo,
-            storage,
-            ...nowData()
-        });
+    const foodData = {
+        name,
+        quantity,
+        dateType,
+        dateValue,
+        // 기존 데이터와의 호환을 위해 유통기한일 때만 같이 저장
+        expirationDate: dateType === "expiry" ? dateValue : "",
+        memo,
+        storage
+    };
 
-        $("foodName").value = "";
-        $("foodQuantity").value = "";
-        $("foodMemo").value = "";
-        $("foodStorage").value = "fridge";
-        resetFoodExpirySelects();
+    const editingId = editingFoodId;
+
+    try {
+        if (editingId) {
+            // 수정 저장
+            await updateDoc(
+                doc(db, COLLECTIONS.foodItems, editingId),
+                foodData
+            );
+
+            resetFoodForm();
+            scrollToFoodItem(editingId);
+        } else {
+            // 새 식품 등록
+            await addDoc(collection(db, COLLECTIONS.foodItems), {
+                ...foodData,
+                ...nowData()
+            });
+
+            resetFoodForm();
+        }
 
     } catch (error) {
         console.error(error);
-        showMessage("식품 등록에 실패했습니다.");
+        showMessage(
+            editingId
+                ? "식품 수정에 실패했습니다."
+                : "식품 등록에 실패했습니다."
+        );
     }
 });
+
+
+// ---- 식품 수정 ----
+
+// 저장된 날짜(YYYY-MM-DD)를 선택칸에 채우기
+function setFoodDateSelects(value) {
+    if (!value) {
+        clearFoodDateSelects();
+        return;
+    }
+
+    const [year, month, day] = value.split("-").map(Number);
+    const yearSelect = $("foodExpiryYear");
+
+    // 선택 범위 밖의 연도면 항목을 추가
+    if (![...yearSelect.options].some((o) => o.value === String(year))) {
+        const option = document.createElement("option");
+        option.value = year;
+        option.textContent = `${year}년`;
+        yearSelect.appendChild(option);
+    }
+
+    yearSelect.value = String(year);
+    $("foodExpiryMonth").value = String(month);
+
+    updateFoodExpiryDays();
+
+    $("foodExpiryDay").value = String(day);
+
+    updateFoodExpiryValue();
+}
+
+// 등록 칸을 "등록" 상태로 되돌리기
+function resetFoodForm() {
+    editingFoodId = null;
+
+    $("foodName").value = "";
+    $("foodQuantity").value = "";
+    $("foodMemo").value = "";
+    $("foodStorage").value = "fridge";
+
+    $("foodFormTitle").textContent = "식품 등록";
+    $("addFoodBtn").textContent = "식품 등록";
+    $("cancelFoodEditBtn").classList.add("hidden");
+
+    resetFoodExpirySelects();
+}
+
+// 수정할 식품을 등록 칸에 불러오기
+function startFoodEdit(item) {
+    editingFoodId = item.id;
+
+    const { type, value } = getFoodDate(item);
+
+    $("foodName").value = item.name || "";
+    $("foodQuantity").value = item.quantity ?? "";
+    $("foodMemo").value = item.memo || "";
+    $("foodStorage").value = item.storage || "fridge";
+
+    setFoodDateType(type);
+    setFoodDateSelects(value);
+
+    $("foodFormTitle").textContent = "식품 수정";
+    $("addFoodBtn").textContent = "수정 저장";
+    $("cancelFoodEditBtn").classList.remove("hidden");
+
+    $("foodFormTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// 수정 취소
+$("cancelFoodEditBtn")?.addEventListener("click", () => {
+    const id = editingFoodId;
+
+    resetFoodForm();
+
+    if (id) scrollToFoodItem(id);
+});
+
+// 수정한 식품 위치로 돌아가기
+function scrollToFoodItem(id) {
+    setTimeout(() => {
+        document
+            .querySelector(`[data-food-id="${id}"]`)
+            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 300);
+}
 
 
 // 날짜 표시 (26.12.05 형태로 짧게)
@@ -873,13 +978,22 @@ function renderFoodItems() {
         (item) => item.storage === "fridge"
     );
 
+    const freezerItems = sortedItems.filter(
+        (item) => item.storage === "freezer"
+    );
+
     const roomItems = sortedItems.filter(
         (item) => item.storage === "room"
     );
 
     // 보관 장소별 개수 표시
     if ($("fridgeFoodCount")) {
-        $("fridgeFoodCount").textContent = `${fridgeItems.length}개`;
+        // 냉장 칸 아래에 냉동 식품이 함께 표시됨
+        const fridgeTotal = fridgeItems.length + freezerItems.length;
+
+        $("fridgeFoodCount").textContent = freezerItems.length
+            ? `${fridgeTotal}개 (❄️ ${freezerItems.length})`
+            : `${fridgeTotal}개`;
     }
 
     if ($("roomFoodCount")) {
@@ -913,10 +1027,11 @@ function renderFoodItems() {
                 : "";
 
             return `
-                <div class="record-item food-item">
+                <div class="record-item food-item ${item.storage === "freezer" ? "food-freezer" : ""}"
+                     data-food-id="${item.id}">
                     <div class="food-main">
                         <div class="food-line">
-                            <span class="food-name">${escapeHTML(item.name)}</span>
+                            <span class="food-name">${item.storage === "freezer" ? "❄️ " : ""}${escapeHTML(item.name)}</span>
                             <span class="food-qty">${escapeHTML(item.quantity)}개</span>
                             ${badge ? `
                                 <span class="food-expiry-badge ${badge.className}">
@@ -937,6 +1052,10 @@ function renderFoodItems() {
                             수량
                         </button>
 
+                        <button type="button" data-modify-food="${item.id}">
+                            수정
+                        </button>
+
                         <button type="button"
                             class="delete-btn"
                             data-delete-food="${item.id}">
@@ -948,7 +1067,8 @@ function renderFoodItems() {
         }).join("");
     }
 
-    fridgeList.innerHTML = makeFoodList(fridgeItems);
+    // 냉장 식품 아래에 냉동 식품을 이어서 표시
+    fridgeList.innerHTML = makeFoodList([...fridgeItems, ...freezerItems]);
     roomList.innerHTML = makeFoodList(roomItems);
 
     // 수량 수정
@@ -997,6 +1117,17 @@ function renderFoodItems() {
         });
     });
 
+    // 식품 수정 (등록 칸으로 불러오기)
+    document.querySelectorAll("[data-modify-food]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const item = foodItems.find(
+                (food) => food.id === button.dataset.modifyFood
+            );
+
+            if (item) startFoodEdit(item);
+        });
+    });
+
     // 식품 폐기
     document.querySelectorAll("[data-delete-food]").forEach((button) => {
         button.addEventListener("click", async () => {
@@ -1014,6 +1145,9 @@ function renderFoodItems() {
                 await deleteDoc(
                     doc(db, COLLECTIONS.foodItems, item.id)
                 );
+
+                // 수정 중이던 식품을 폐기한 경우 수정 상태 해제
+                if (editingFoodId === item.id) resetFoodForm();
             } catch (error) {
                 console.error(error);
                 showMessage("식품 삭제에 실패했습니다.");
