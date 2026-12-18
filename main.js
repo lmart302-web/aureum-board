@@ -37,6 +37,7 @@ let settings = {
     person1Name: "이용인 1",
     person2Name: "이용인 2",
     startDate: "",
+    endDate: "",
     budgets: {
         person1: 0,
         person2: 0,
@@ -127,6 +128,110 @@ function getPersonDisplayName(person) {
     }
 
     return name;
+}
+
+function isPersonNameSet(person) {
+    const name = String(settings[person + "Name"] || "").trim();
+    return !!name && name !== "이용인 1" && name !== "이용인 2";
+}
+
+/* 이용인 이름을 예산 관리 / 이용인 메모 등 화면 전체에 반영 */
+function applyPersonNames() {
+    ["person1", "person2"].forEach((person) => {
+        const name = getPersonDisplayName(person);
+        const suffix = person === "person1" ? "1" : "2";
+
+        // 상단 현재 체험
+        const headerName = $("headerPerson" + suffix);
+        if (headerName) {
+            headerName.textContent = isPersonNameSet(person) ? name : "미등록";
+        }
+
+        // 예산 관리 카드 제목
+        const budgetName = $("budgetPerson" + suffix + "Name");
+        if (budgetName) budgetName.textContent = name;
+
+        // 체험 설정 예산 입력 라벨
+        const budgetLabel = $(person + "BudgetLabel");
+        if (budgetLabel) budgetLabel.textContent = name;
+
+        // 지출 등록 / 지출 내역 필터 선택지
+        document
+            .querySelectorAll(`#expenseOwner option[value="${person}"], #expenseFilter option[value="${person}"]`)
+            .forEach((option) => {
+                option.textContent = name;
+            });
+
+        // 이용인 메모 / 자립생활 설문 탭
+        document
+            .querySelectorAll(`#memoPersonTabs [data-person="${person}"], #surveyPersonTabs [data-person="${person}"]`)
+            .forEach((tab) => {
+                tab.textContent = name;
+            });
+    });
+}
+
+/* 체험 기간 계산 (예: 12월 18일 ~ 12월 20일 (2박 3일)) */
+function parseDateOnly(value) {
+    if (!value) return null;
+
+    const [year, month, day] = value.split("-").map(Number);
+    if (!year || !month || !day) return null;
+
+    return Date.UTC(year, month - 1, day);
+}
+
+function formatPeriodText(startValue, endValue) {
+    const start = parseDateOnly(startValue);
+    const end = parseDateOnly(endValue);
+
+    if (start === null && end === null) return "";
+
+    const format = (ms, withYear = false) => {
+        const date = new Date(ms);
+        const year = withYear ? `${date.getUTCFullYear()}년 ` : "";
+        return `${year}${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일`;
+    };
+
+    if (end === null) return `${format(start)}부터`;
+    if (start === null) return `${format(end)}까지`;
+    if (end < start) return "";
+
+    const withYear =
+        new Date(start).getUTCFullYear() !== new Date(end).getUTCFullYear();
+    const nights = Math.round((end - start) / 86400000);
+    const label = nights === 0 ? "당일" : `${nights}박 ${nights + 1}일`;
+
+    return `${format(start, withYear)} ~ ${format(end, withYear)} (${label})`;
+}
+
+function renderExperiencePeriod() {
+    const element = $("experiencePeriod");
+    if (!element) return;
+
+    const text = formatPeriodText(settings.startDate, settings.endDate);
+
+    element.textContent = text;
+    element.classList.toggle("hidden", !text);
+}
+
+function renderPeriodPreview() {
+    const preview = $("experiencePeriodPreview");
+    if (!preview) return;
+
+    const startValue = $("experienceStart")?.value || "";
+    const endValue = $("experienceEnd")?.value || "";
+    const start = parseDateOnly(startValue);
+    const end = parseDateOnly(endValue);
+
+    if (start !== null && end !== null && end < start) {
+        preview.textContent = "종료일이 시작일보다 빠릅니다.";
+        preview.style.color = "#c75c5c";
+        return;
+    }
+
+    preview.style.color = "";
+    preview.textContent = formatPeriodText(startValue, endValue);
 }
 
 
@@ -305,6 +410,14 @@ if (surveyTab2) surveyTab2.textContent = displayName2;
         $("experienceStart").value = settings.startDate || "";
     }
 
+    if ($("experienceEnd")) {
+        $("experienceEnd").value = settings.endDate || "";
+    }
+
+    renderPeriodPreview();
+    renderExperiencePeriod();
+    applyPersonNames();
+
     if ($("person1Budget")) {
         $("person1Budget").value = settings.budgets?.person1 || 0;
     }
@@ -326,6 +439,24 @@ if (surveyTab2) surveyTab2.textContent = displayName2;
     }
 }
 
+// 체험 기간 입력 시 바로 몇 박 며칠인지 미리 표시
+["experienceStart", "experienceEnd"].forEach((id) => {
+    $(id)?.addEventListener("input", renderPeriodPreview);
+    $(id)?.addEventListener("change", renderPeriodPreview);
+});
+
+// 이용인 이름 입력 시 예산 설정 라벨에 바로 반영
+["person1", "person2"].forEach((person) => {
+    $(person + "Name")?.addEventListener("input", () => {
+        const label = $(person + "BudgetLabel");
+        if (!label) return;
+
+        label.textContent =
+            $(person + "Name").value.trim() ||
+            (person === "person1" ? "이용인 1" : "이용인 2");
+    });
+});
+
 $("editExperienceBtn")?.addEventListener("click", () => {
     $("experienceSettings")?.classList.toggle("hidden");
 });
@@ -346,7 +477,16 @@ $("saveExperienceBtn")?.addEventListener("click", async () => {
 
     settings.person1Name = $("person1Name")?.value.trim() || "이용인 1";
     settings.person2Name = $("person2Name")?.value.trim() || "이용인 2";
-    settings.startDate = $("experienceStart")?.value || "";
+    const startDate = $("experienceStart")?.value || "";
+    const endDate = $("experienceEnd")?.value || "";
+
+    if (startDate && endDate && endDate < startDate) {
+        showMessage("종료일은 시작일보다 빠를 수 없습니다.");
+        return;
+    }
+
+    settings.startDate = startDate;
+    settings.endDate = endDate;
 
     settings.budgets = {
         person1: person1Budget,
@@ -2001,6 +2141,7 @@ async function finishExperience() {
             person1Name: "이용인 1",
             person2Name: "이용인 2",
             startDate: "",
+            endDate: "",
             budgets: {
                 person1: 0,
                 person2: 0,

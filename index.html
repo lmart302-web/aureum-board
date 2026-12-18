@@ -22,7 +22,10 @@
         <!-- 체험 정보 -->
         <section class="experience-header">
             <div class="section-heading">
-                <h2>현재 체험</h2>
+                <div class="experience-title">
+                    <h2>현재 체험</h2>
+                    <span class="experience-period hidden" id="experiencePeriod"></span>
+                </div>
                 <button class="btn-text" id="editExperienceBtn">
                     체험 설정
                 </button>
@@ -48,10 +51,18 @@
                 <button class="btn-text" id="closeSettingsBtn">닫기</button>
             </div>
 
-            <div class="form-group">
-                <label for="experienceStart">체험 시작일</label>
-                <input type="date" id="experienceStart">
+            <div class="experience-date-row">
+                <div class="form-group">
+                    <label for="experienceStart">체험 시작일</label>
+                    <input type="date" id="experienceStart">
+                </div>
+
+                <div class="form-group">
+                    <label for="experienceEnd">체험 종료일</label>
+                    <input type="date" id="experienceEnd">
+                </div>
             </div>
+            <p class="experience-period-preview" id="experiencePeriodPreview"></p>
 
             <div class="form-group">
                 <label for="person1Name">첫 번째 이용인</label>

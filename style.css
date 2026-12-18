@@ -1084,3 +1084,51 @@ textarea::placeholder {
     padding: 0 18px;
     cursor: pointer;
 }
+
+
+/* 체험 설정: 시작일/종료일 한 줄 배치 */
+.experience-date-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.experience-date-row .form-group {
+    min-width: 0;
+}
+
+.experience-date-row input[type="date"] {
+    min-width: 0;
+    padding: 9px 7px;
+    font-size: 14px;
+}
+
+.experience-period-preview {
+    margin: -6px 0 14px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--green);
+}
+
+.experience-period-preview:empty {
+    display: none;
+}
+
+/* 현재 체험 옆 기간 표시 */
+.experience-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    min-width: 0;
+}
+
+.experience-period {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--green);
+    background: var(--green-light);
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
+}
