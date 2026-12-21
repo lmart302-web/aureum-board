@@ -28,8 +28,27 @@ const COLLECTIONS = {
     questionResponses: "houseBoardQuestionResponses",
     surveyQuestions: "houseBoardSurveyQuestions",
     surveyResponses: "houseBoardSurveyResponses",
-     foodItems: "houseBoardFoodItems"
+     foodItems: "houseBoardFoodItems",
+    // 물품 구매 요청 (체험 데이터 초기화 대상 아님)
+    purchaseRequests: "houseBoardPurchaseRequests"
 };
+
+/* ==========================================
+   기능 켜기/끄기
+   - false 로 두면 메뉴에서 숨겨집니다. (데이터·코드는 그대로 유지)
+   - 나중에 다시 쓰려면 true 로 바꾸면 복원됩니다.
+========================================== */
+const FEATURES = {
+    question: false   // 질문하기
+};
+
+function applyFeatureFlags() {
+    Object.entries(FEATURES).forEach(([viewName, enabled]) => {
+        document
+            .querySelectorAll(`.nav-item[data-view="${viewName}"]`)
+            .forEach((item) => item.classList.toggle("hidden", !enabled));
+    });
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -49,6 +68,7 @@ let expenses = [];
 let memos = [];
 let questions = [];
 let foodItems = [];
+let purchaseRequests = [];
 
 
 let surveyQuestions = [];
@@ -240,6 +260,12 @@ function renderPeriodPreview() {
 ========================================== */
 
 function changeView(viewName) {
+    // 예전 주소(?view=food)도 주택 관리로 연결
+    if (viewName === "food") viewName = "housing";
+
+    // 꺼 둔 기능은 열지 않음
+    if (FEATURES[viewName] === false) return;
+
     const target = $(viewName + "View");
 
     if (!target) return;
@@ -264,6 +290,8 @@ document.querySelectorAll(".nav-item").forEach((button) => {
         changeView(button.dataset.view);
     });
 });
+
+applyFeatureFlags();
 
 // URL로 특정 화면 바로 열기
 const params = new URLSearchParams(window.location.search);
@@ -373,6 +401,20 @@ function startRealtimeListeners() {
         console.error("식품 데이터 연결 오류:", error);
         showMessage("식품 목록을 불러오지 못했습니다.");
     });
+
+    // 물품 구매 요청 실시간 연결
+    onSnapshot(collection(db, COLLECTIONS.purchaseRequests), (snapshot) => {
+        purchaseRequests = snapshot.docs.map((item) => ({
+            id: item.id,
+            ...item.data()
+        }));
+
+        renderPurchaseRequests();
+    }, (error) => {
+        console.error("구매 요청 데이터 연결 오류:", error);
+        showMessage("구매 요청 목록을 불러오지 못했습니다.");
+    });
+
     setConnectionStatus("실시간 연결 중");
 }
 
@@ -2232,6 +2274,255 @@ document.querySelectorAll("#surveyPersonTabs .person-tab").forEach((button) => {
         showMessage("초기화 중 오류가 발생했습니다. Firebase 권한을 확인해 주세요.");
     }
 }
+
+/* ==========================================
+   주택 관리 - 탭 / 물품 구매 요청
+   (구매 요청은 체험 데이터 초기화 대상이 아닙니다)
+========================================== */
+
+// 식품 관리 / 물품구매요청 탭 전환
+document.querySelectorAll("#housingTabs [data-housing-tab]").forEach((button) => {
+    button.addEventListener("click", () => {
+        const tab = button.dataset.housingTab;
+
+        document.querySelectorAll("#housingTabs [data-housing-tab]").forEach((item) => {
+            item.classList.toggle("active", item === button);
+        });
+
+        $("housingFoodArea")?.classList.toggle("hidden", tab !== "food");
+        $("housingPurchaseArea")?.classList.toggle("hidden", tab !== "purchase");
+    });
+});
+
+function getTodayString() {
+    const date = new Date();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function isValidDateString(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+
+    const [year, month, day] = value.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+
+    return (
+        date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day
+    );
+}
+
+function formatDateOnly(value) {
+    return String(value || "").replace(/-/g, ".");
+}
+
+function formatRequestDate(ms) {
+    if (!ms) return "";
+
+    return new Date(ms).toLocaleDateString("ko-KR", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    });
+}
+
+async function addPurchaseRequest() {
+    const name = $("purchaseName")?.value.trim();
+
+    if (!name) {
+        showMessage("물품명을 입력해 주세요.");
+        $("purchaseName")?.focus();
+        return;
+    }
+
+    try {
+        await addDoc(collection(db, COLLECTIONS.purchaseRequests), {
+            name,
+            quantity: $("purchaseQuantity")?.value.trim() || "",
+            memo: $("purchaseMemo")?.value.trim() || "",
+            urgent: !!$("purchaseUrgent")?.checked,
+            status: "requested",
+            purchasedDate: "",
+            ...nowData()
+        });
+
+        $("purchaseName").value = "";
+        $("purchaseQuantity").value = "";
+        $("purchaseMemo").value = "";
+        $("purchaseUrgent").checked = false;
+        $("purchaseName").focus();
+    } catch (error) {
+        console.error(error);
+        showMessage("구매 요청 등록에 실패했습니다.");
+    }
+}
+
+$("addPurchaseBtn")?.addEventListener("click", addPurchaseRequest);
+
+["purchaseName", "purchaseQuantity", "purchaseMemo"].forEach((id) => {
+    $(id)?.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.isComposing) {
+            event.preventDefault();
+            addPurchaseRequest();
+        }
+    });
+});
+
+function purchaseItemHTML(item, isDone) {
+    const quantity = item.quantity
+        ? `<div class="purchase-qty">${escapeHTML(item.quantity)}</div>`
+        : "";
+
+    const urgent = item.urgent && !isDone
+        ? '<span class="purchase-badge urgent">급함</span>'
+        : "";
+
+    const memo = item.memo
+        ? `<div class="record-content">${escapeHTML(item.memo)}</div>`
+        : "";
+
+    const bought = isDone
+        ? `<div class="purchase-bought-date">✅ 구매일자 ${escapeHTML(formatDateOnly(item.purchasedDate) || "미입력")}</div>`
+        : "";
+
+    const actions = isDone
+        ? `
+            <button type="button" data-purchase-action="date" data-id="${item.id}">구매일 수정</button>
+            <button type="button" data-purchase-action="undo" data-id="${item.id}">되돌리기</button>
+            <button type="button" class="delete-btn" data-purchase-action="delete" data-id="${item.id}">삭제</button>
+        `
+        : `
+            <button type="button" class="done-btn" data-purchase-action="done" data-id="${item.id}">구매 완료</button>
+            <button type="button" class="delete-btn" data-purchase-action="delete" data-id="${item.id}">삭제</button>
+        `;
+
+    return `
+        <div class="record-item purchase-item${item.urgent && !isDone ? " urgent" : ""}${isDone ? " done" : ""}">
+            <div class="record-date">요청일 ${escapeHTML(formatRequestDate(item.createdAtMs))}</div>
+            <div class="record-item-top">
+                <div class="record-title">${urgent}${escapeHTML(item.name)}</div>
+                ${quantity}
+            </div>
+            ${memo}
+            ${bought}
+            <div class="item-actions">${actions}</div>
+        </div>
+    `;
+}
+
+function renderPurchaseRequests() {
+    const pendingList = $("purchasePendingList");
+    const doneList = $("purchaseDoneList");
+
+    if (!pendingList || !doneList) return;
+
+    // 구매 필요: 급한 것 먼저, 그 다음 최신순
+    const pending = purchaseRequests
+        .filter((item) => item.status !== "purchased")
+        .sort((a, b) =>
+            (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) ||
+            (b.createdAtMs || 0) - (a.createdAtMs || 0)
+        );
+
+    // 구매 완료: 구매일자 최신순
+    const done = purchaseRequests
+        .filter((item) => item.status === "purchased")
+        .sort((a, b) =>
+            String(b.purchasedDate || "").localeCompare(String(a.purchasedDate || "")) ||
+            (b.createdAtMs || 0) - (a.createdAtMs || 0)
+        );
+
+    if ($("purchasePendingCount")) $("purchasePendingCount").textContent = `${pending.length}개`;
+    if ($("purchaseDoneCount")) $("purchaseDoneCount").textContent = `${done.length}개`;
+
+    $("clearPurchasedBtn")?.classList.toggle("hidden", !done.length);
+
+    pendingList.innerHTML = pending.length
+        ? pending.map((item) => purchaseItemHTML(item, false)).join("")
+        : '<div class="empty-state">구매 요청한 물품이 없습니다.</div>';
+
+    doneList.innerHTML = done.length
+        ? done.map((item) => purchaseItemHTML(item, true)).join("")
+        : '<div class="empty-state">구매 완료된 물품이 없습니다.</div>';
+}
+
+function askPurchaseDate(defaultValue) {
+    const input = prompt("구매일자를 입력해 주세요. (예: 2026-12-21)", defaultValue);
+
+    if (input === null) return null;
+
+    const value = input.trim().replace(/[./]/g, "-");
+
+    if (!isValidDateString(value)) {
+        showMessage("구매일자를 2026-12-21 형식으로 입력해 주세요.");
+        return null;
+    }
+
+    return value;
+}
+
+async function handlePurchaseListClick(event) {
+    const button = event.target.closest("button[data-purchase-action]");
+    if (!button) return;
+
+    const item = purchaseRequests.find((request) => request.id === button.dataset.id);
+    if (!item) return;
+
+    const ref = doc(db, COLLECTIONS.purchaseRequests, item.id);
+    const action = button.dataset.purchaseAction;
+
+    try {
+        if (action === "done") {
+            const date = askPurchaseDate(getTodayString());
+            if (!date) return;
+
+            await updateDoc(ref, { status: "purchased", purchasedDate: date });
+        } else if (action === "date") {
+            const date = askPurchaseDate(item.purchasedDate || getTodayString());
+            if (!date) return;
+
+            await updateDoc(ref, { purchasedDate: date });
+        } else if (action === "undo") {
+            await updateDoc(ref, { status: "requested", purchasedDate: "" });
+        } else if (action === "delete") {
+            if (!confirm(`${item.name}을(를) 삭제할까요?`)) return;
+
+            await deleteDoc(ref);
+        }
+    } catch (error) {
+        console.error(error);
+        showMessage("처리에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+    }
+}
+
+["purchasePendingList", "purchaseDoneList"].forEach((id) => {
+    $(id)?.addEventListener("click", handlePurchaseListClick);
+});
+
+$("clearPurchasedBtn")?.addEventListener("click", async () => {
+    const done = purchaseRequests.filter((item) => item.status === "purchased");
+
+    if (!done.length) return;
+
+    if (!confirm(`구매 완료된 ${done.length}개 내역을 모두 삭제할까요?`)) return;
+
+    try {
+        const batch = writeBatch(db);
+
+        done.forEach((item) => {
+            batch.delete(doc(db, COLLECTIONS.purchaseRequests, item.id));
+        });
+
+        await batch.commit();
+    } catch (error) {
+        console.error(error);
+        showMessage("완료 내역 삭제에 실패했습니다.");
+    }
+});
+
 
 /* ==========================================
    초기 실행

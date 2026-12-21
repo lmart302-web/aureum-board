@@ -1132,3 +1132,110 @@ textarea::placeholder {
     padding: 3px 9px;
     white-space: nowrap;
 }
+
+
+/* ==========================================
+   메뉴: 숨긴 메뉴가 있어도 남은 메뉴를 균등 배치
+========================================== */
+.main-navigation {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+}
+
+/* ==========================================
+   주택 관리 - 물품구매요청
+========================================== */
+.purchase-form-row {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 8px;
+}
+
+.purchase-form-row .form-group {
+    min-width: 0;
+}
+
+.purchase-urgent-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    margin: 2px 0 14px;
+    cursor: pointer;
+}
+
+.purchase-urgent-check input {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    accent-color: var(--red);
+}
+
+.purchase-item.urgent {
+    border-color: #e8b9b9;
+    background: #fffafa;
+}
+
+.purchase-item.done .record-title {
+    color: var(--sub-text);
+    text-decoration: line-through;
+}
+
+.purchase-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 5px;
+    padding: 2px 6px;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.purchase-badge.urgent {
+    color: var(--red);
+    background: var(--red-light);
+}
+
+.purchase-qty {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green-dark);
+    white-space: nowrap;
+}
+
+.purchase-bought-date {
+    display: inline-block;
+    font-size: 12px;
+    color: var(--green-dark);
+    background: var(--green-light);
+    border-radius: 5px;
+    padding: 3px 7px;
+    margin-top: 8px;
+}
+
+.item-actions .done-btn {
+    color: var(--green-dark);
+    background: var(--green-light);
+}
+
+.purchase-done-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.purchase-clear-btn {
+    font-size: 11px;
+    color: var(--red);
+    background: var(--red-light);
+    border-radius: 6px;
+    padding: 5px 8px;
+}
+
+.purchase-note {
+    font-size: 11px;
+    color: var(--sub-text);
+    text-align: center;
+    margin: -4px 0 16px;
+}

@@ -152,10 +152,10 @@
                 <span>📊</span>
                 <strong>자립생활 설문</strong>
             </button>
-            <button class="nav-item" data-view="food">
-    <span>🥬</span>
-    <strong>식품 관리</strong>
-</button>
+            <button class="nav-item" data-view="housing">
+                <span>🏠</span>
+                <strong>주택 관리</strong>
+            </button>
         </nav>
 
         <main>
@@ -573,15 +573,27 @@
 </section>
 
 
-<!-- 5. 식품 관리 -->
-<section class="view" id="foodView">
+<!-- 5. 주택 관리 (식품 관리 + 물품구매요청) -->
+<section class="view" id="housingView">
 
     <div class="section-heading">
         <div>
-            <h2>식품 관리</h2>
-            <p>보관 장소별 식품 수량과 유통기한·제조일자·구매일자를 관리합니다.</p>
+            <h2>주택 관리</h2>
+            <p>식품 보관 현황과 구매가 필요한 물품을 관리합니다.</p>
         </div>
     </div>
+
+    <div class="person-tabs" id="housingTabs">
+        <button type="button" class="person-tab active" data-housing-tab="food">
+            🥬 식품 관리
+        </button>
+        <button type="button" class="person-tab" data-housing-tab="purchase">
+            🛒 물품구매요청
+        </button>
+    </div>
+
+    <!-- ===== 식품 관리 ===== -->
+    <div id="housingFoodArea">
 
     <!-- 식품 등록 -->
     
@@ -710,6 +722,80 @@
             </button>
         </div>
     </div>
+
+    </div>
+    <!-- ===== /식품 관리 ===== -->
+
+    <!-- ===== 물품구매요청 ===== -->
+    <div id="housingPurchaseArea" class="hidden">
+
+        <div class="panel">
+            <h3>🛒 구매 요청 등록</h3>
+
+            <div class="purchase-form-row">
+                <div class="form-group">
+                    <label for="purchaseName">물품명</label>
+                    <input type="text" id="purchaseName" maxlength="50"
+                           placeholder="예: 화장지, 주방세제">
+                </div>
+
+                <div class="form-group">
+                    <label for="purchaseQuantity">수량</label>
+                    <input type="text" id="purchaseQuantity" maxlength="20"
+                           placeholder="예: 2개">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="purchaseMemo">비고 / 메모 (선택)</label>
+                <input type="text" id="purchaseMemo" maxlength="100"
+                       placeholder="규격, 브랜드, 사용 장소 등">
+            </div>
+
+            <label class="purchase-urgent-check">
+                <input type="checkbox" id="purchaseUrgent">
+                <span>급하게 필요해요</span>
+            </label>
+
+            <button class="btn-primary" id="addPurchaseBtn">
+                구매 요청 등록
+            </button>
+        </div>
+
+        <div class="panel">
+            <div class="section-heading">
+                <h3>구매 필요</h3>
+                <strong id="purchasePendingCount">0개</strong>
+            </div>
+
+            <div id="purchasePendingList" class="record-list">
+                <div class="empty-state">구매 요청한 물품이 없습니다.</div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="section-heading">
+                <h3>구매 완료</h3>
+
+                <div class="purchase-done-head">
+                    <strong id="purchaseDoneCount">0개</strong>
+                    <button type="button" class="purchase-clear-btn hidden"
+                            id="clearPurchasedBtn">
+                        완료 내역 비우기
+                    </button>
+                </div>
+            </div>
+
+            <div id="purchaseDoneList" class="record-list">
+                <div class="empty-state">구매 완료된 물품이 없습니다.</div>
+            </div>
+        </div>
+
+        <p class="purchase-note">
+            구매 요청 목록은 체험 데이터 초기화와 상관없이 유지됩니다.
+        </p>
+    </div>
+    <!-- ===== /물품구매요청 ===== -->
 
 </section>
 
